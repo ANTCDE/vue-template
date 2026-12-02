@@ -9,7 +9,12 @@
 
 - **Keep three versions in step:** `package.json` `version`, `app-config.json` `version` and the newest
   heading in `CHANGELOG.md`.
-- **Write the CHANGELOG and README for users.** Both are bundled into the build and shown in the App Store.
+- **Every upload has a higher version than the app's highest so far**, compared across majors. A lower
+  version is refused with a 422, one that already exists as "already exists". The Store never renumbers
+  a build: fix the number in `app-config.json` and upload again.
+- **Write the CHANGELOG and README for users.** Both are bundled into the build and shown in the App
+  Store, and the CHANGELOG entry for the version becomes its release notes. See
+  [Writing the CHANGELOG](#writing-the-changelog).
 - **Declare tables in `app-config.json`; don't create them from code.** Activation creates and updates
   them for you.
 - **Treat columns as permanent.** Activation adds and updates columns but never drops them, so removing or
@@ -19,10 +24,47 @@
 
 ## Canonical pattern: a release
 
-1. Bump `version` in `package.json` **and** `app-config.json` to the same number.
+1. Bump `version` in `package.json` **and** `app-config.json` to the same, higher number.
 2. Add a `CHANGELOG.md` entry for that version, written for your users.
 3. `pnpm build`, then check that `dist/app.zip` contains `app-config.json`, `README.md` and `CHANGELOG.md`.
-4. Upload `dist/app.zip` as a new version in the App Store, and release it on a channel.
+4. Upload `dist/app.zip` as a new version in the App Store. The upload dialog fills the release notes
+   from your CHANGELOG entry; you can still edit them.
+5. Check the version's **App configuration** in the Store: anything listed under "Ignored keys" is a
+   typo or a key the platform doesn't read (see [app-manifest.md](app-manifest.md)).
+6. Publish it on a channel. Only then can licenses install it.
+
+## Writing the CHANGELOG
+
+Every upload needs release notes for its version. The Store reads them from `CHANGELOG.md`: the entry
+whose heading matches `version` in `app-config.json`, up to the next version heading (the heading itself
+is left out, because the listing already labels the version). Without a matching entry you have to type
+the notes in the upload dialog; an upload without notes is refused.
+
+Newest first, one entry per version, in this shape:
+
+```md
+### v1.4.0
+
+#### Features
+- **Drag to reorder** — cards can be moved between columns by dragging.
+
+#### Fixes
+- **Switching project no longer shows the old list** — the list now refreshes when you change project.
+
+### v1.3.2
+...
+```
+
+- The headings are `#### Features`, `#### Fixes` and `#### Improvements`. Leave out a section that has
+  nothing in it.
+- Each bullet starts with a **bold lead-in** naming what a user would look for, then one plain sentence
+  on what they can now do, or what was wrong and now works.
+- Write for someone browsing the Store deciding whether to install the app. No component, table, file or
+  endpoint names, no ticket numbers, no "refactored" or "under the hood".
+- One idea per bullet, two to six bullets per release. For a release with nothing a user can see, write
+  `- Behind-the-scenes improvements to speed and reliability.` under Improvements.
+- `## 1.4.0` and `## [1.4.0] - 2026-10-07` (keepachangelog) headings are read too, but keep to `### v1.4.0`
+  so all ANT apps read the same.
 
 ## Local development
 
@@ -72,12 +114,19 @@ The SDK's `connect.apps` service describes the model:
 | **Update** | Licenses and projects follow their channel; auto-update can be switched on per license or project. |
 | **Deprecate** | A publisher can deprecate an app with a message, and later undeprecate it. |
 
+**Only the current release installs.** Install and activate take a channel's current release: an
+unpublished, superseded or pulled build is refused. A license or project already on an older version
+keeps it until it updates.
+
 **Shared tables.** If two apps declare the same table name in the same scope, they share it: both
 read and write the same records. This is a valid way for apps to work on common data. Keep the column
 declarations compatible, because both apps' activations update the same table.
 
 Bump the version for every upload, and describe the change in `CHANGELOG.md` the way a user would
 want to read it.
+
+What each manifest key does on install, update and uninstall is in the Store's **App configuration
+guide** (under the publisher Guides) and in [app-manifest.md](app-manifest.md).
 
 ## Supported devices
 
@@ -136,7 +185,8 @@ exactly what the signed-in user is allowed to do. See [calling-the-api.md](calli
 
 ## Don't
 
-- Don't upload a zip whose `app-config.json` version differs from `package.json`.
+- Don't upload a zip whose `app-config.json` version differs from `package.json`, or that isn't higher
+  than your last upload.
 - Don't rename or retype a column in the manifest and expect the old one to disappear.
 - Don't create your app's tables from code at runtime. Declare them, and let activation create them.
 - Don't hard-code license or project ids. They come from the context (proxy mode) or from your own
