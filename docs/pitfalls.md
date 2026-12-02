@@ -48,8 +48,8 @@
 14. **The language doesn't follow the user.** vue-i18n is used without `useAntI18n(comms)`. →
     Keep the template's context plugin; always translate through `t()`; keep `en`/`nl`/`de` in step.
 15. **A deep link opens the app in its default state.** The app waited for a `route` signal
-    at startup; signals from before the handshake are lost. → Read
-    `context.initialRouteQuery` once on load.
+    at startup; signals from before the handshake are lost. → Bind the param with
+    `useAppQueryParam(comms, 'key')`, which starts from `context.initialRouteQuery`.
 16. **Nothing works at `http://localhost:5174`.** There is no OS around the app: no comms, no
     API. → Develop inside ANT-OS at `/developer/5174`.
 17. **The user's URL doesn't reflect the app's state.** The app changed its own iframe URL. →
