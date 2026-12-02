@@ -42,8 +42,9 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
 8. **Clean up subscriptions.** Every `signal.receive()` / `signal.with().receive()` returns a
    stop function; call it in `onScopeDispose`. One subscription per collection, not per row.
 9. **Upload files with `comms.uploadDmsFiles`.** The OS does the transfer. Never pass files through
-   `connect` (JSON-cloned) and don't hand-roll the presigned `PUT`. Preview with
-   `signal({ openFilePreview })`.
+   `connect` (JSON-cloned) and don't hand-roll the presigned `PUT`. Don't use the component
+   library's `DmsFilePicker`: it is deprecated (moved to a private package) and uploads from your
+   frame. Preview with `signal({ openFilePreview })`.
 10. **Credentials never live in the app or in tables.** Store them in the Vault, bind them to
     a trigger, and dispatch the trigger.
 11. **UI conventions:** UnoCSS utilities with the ANT tokens (`bg-ant-surface`,
@@ -141,7 +142,7 @@ export function useThings() {
 - Not watching `projectId`: you show, or write into, the previous project.
 - `context.task` is deprecated: use `selectedTask` or `notepadTask`.
 - Theme from `colorMode.isDark`, not from the raw mode (`'auto'`).
-- Deep links: read `context.initialRouteQuery` once at startup; write with `signal({ route })`.
+- Deep links: `useAppQueryParam(comms, 'key')` (`@antcde/vue-utils`) syncs a declared query param both ways.
 - Writes to a table need its **id**, not its name. Declared tables exist only after activation,
   so never in `/developer/<port>` mode: handle a missing table (see docs/app-anatomy.md).
 - Uploads: `comms.uploadDmsFiles` works from any origin. A CORS error on an S3 `PUT` means the
@@ -151,21 +152,8 @@ export function useThings() {
 - `.with()` subscriptions are bound to the project at subscribe time: re-subscribe on switch.
 - `connect.triggers` / `connect.vault` / `connect.files` don't exist: use
   `webhookTriggers`, `secrets`, `dms`.
-- Auto-imports cover only `vue`, VueUse and `useDisplay`. Import everything else.
-
-## Known gaps (temporary, read before relying on these areas)
-
-- **Feature flags need the new SDK release.** `useFeature` and `context.features` arrive with
-  `@antcde/vue-utils` 0.2.28 / `@antcde/connect-ts` 0.4.33 (this branch's versions). See
-  [docs/capabilities/feature-flags.md](docs/capabilities/feature-flags.md).
-- **`DmsFilePicker` (component library) still uploads from your app's frame.** Under
-  `/developer/<port>` or a self-hosted origin its upload is blocked by storage CORS. Use
-  `comms.uploadDmsFiles` for uploads until the picker is switched over.
-- **SDK versions on this branch.** `package.json` asks for `@antcde/connect-ts` ^0.4.33,
-  `@antcde/vue-utils` ^0.2.28 and `@antcde/component-library` ^0.1.31, which reach npm with the next
-  stable SDK release. Until then, install with the release candidates, as described in
-  [README.md](README.md#installing-before-the-stable-sdk). That edit to `pnpm-workspace.yaml` is
-  local: never stage it (`git add -- . ':!pnpm-workspace.yaml'`).
+- Auto-imports cover only `vue`, VueUse and `useDisplay`: don't import those, import everything else
+  (types, `vue-i18n`, `@antcde/*`, your own modules) explicitly.
 
 ## Verify your work
 

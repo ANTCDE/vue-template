@@ -118,9 +118,6 @@ after the first `pnpm dev` or `pnpm build`. They are git-ignored, so run one of 
 
 ## Running inside ANT-OS
 
-Until the SDK release with OS uploads is on npm, install with the release candidates first: see
-[Installing before the stable SDK](../README.md#installing-before-the-stable-sdk).
-
 ```bash
 pnpm install
 pnpm dev            # serves on http://localhost:5174
