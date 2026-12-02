@@ -148,7 +148,7 @@ refused for space rather than showing a generic failure. The OS can show its upg
 - A file already being registered completes and is kept, so you never get a stored file that
   doesn't show.
 
-**Requirements.** `@antcde/connect-ts` ≥ 0.4.33 with `@antcde/vue-utils` ≥ 0.2.28; the template asks
+**Requirements.** `@antcde/connect-ts` ≥ 0.4.51 with `@antcde/vue-utils` ≥ 0.2.46 (the plan-limit `reason` below arrived in 0.4.51); the template asks
 for newer. Bump the three `@antcde/*` packages together: `vue-utils` pins its own `connect-ts`, and an
 older pin brings back the old client without this method.
 
