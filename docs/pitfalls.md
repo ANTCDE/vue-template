@@ -163,6 +163,22 @@
     swallows errors even with `throwError: true`. → Assert on `api.error` / UI state, not on a
     thrown error. [testing.md](testing.md)
 
+## Running sandboxed
+
+These only show when ANT runs the app sandboxed ([sandbox.md](sandbox.md)), which is why they surprise people.
+
+50. **Settings reset on every reload.** `localStorage` / `useLocalStorage` live in memory in the sandbox. →
+    `useAppStorage(comms, key, default)`. [shell-integration.md](shell-integration.md#preferences-that-survive-a-reload)
+51. **A third-party API answers 403 or a CORS error.** It sees `Origin: null` and no `Referer`. →
+    `comms.externalFetch` and the host in `external_hosts`. [calling-the-api.md](calling-the-api.md#third-party-services)
+52. **The camera never starts, with no prompt.** `getUserMedia()` is refused on an opaque origin. →
+    `comms.captureMedia`, and `camera` in `browser_permissions`. [capabilities/media-capture.md](capabilities/media-capture.md)
+53. **The app mounts but never gets data, only when sandboxed.** The comms client never saw the frame secret:
+    an older SDK, the legacy post-robot client, or a router that stripped `?ant-frame-secret` before
+    `provideContext` ran. → Current SDK, comms created first. [sandbox.md](sandbox.md#connecting-the-frame-secret)
+54. **IndexedDB or `document.cookie` throws or reads empty.** Neither exists on an opaque origin. → Keep the
+    data in the app's tables.
+
 ## See also
 
 [AGENTS.md](../AGENTS.md) · [calling-the-api.md](calling-the-api.md) ·

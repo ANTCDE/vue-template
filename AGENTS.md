@@ -85,6 +85,8 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
 | Write tests | [docs/testing.md](docs/testing.md) |
 | Build, version, write the changelog and publish; declare supported devices; host the app yourself | [docs/publishing.md](docs/publishing.md) |
 | See how capabilities combine in a real-world feature | [docs/scenarios.md](docs/scenarios.md) |
+| Make the app work sandboxed: preferences, third-party APIs, camera, the frame secret | [docs/sandbox.md](docs/sandbox.md) |
+| Take a photo or record video/audio | [docs/capabilities/media-capture.md](docs/capabilities/media-capture.md) |
 | Debug odd behaviour / review before shipping | [docs/pitfalls.md](docs/pitfalls.md) |
 
 Working examples of every capability live in `src/examples/<capability>/`. Copy their
@@ -153,6 +155,8 @@ export function useThings() {
 - Gate writes with `usePermissions` (`isProjectAdmin` or the grant). `user_permissions` alone
   misses admins.
 - `.with()` subscriptions are bound to the project at subscribe time: re-subscribe on switch.
+- Preferences: `useAppStorage(comms, key, default)`, not `useLocalStorage`: in the sandbox `localStorage` is
+  gone on reload (docs/sandbox.md). Third-party calls: `comms.externalFetch`. Camera: `comms.captureMedia`.
 - `connect.triggers` / `connect.vault` / `connect.files` don't exist: use
   `webhookTriggers`, `secrets`, `dms`.
 - Auto-imports cover `vue`, VueUse, `useDisplay` and the exports of `src/composables`, `src/stores` and
