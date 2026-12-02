@@ -1,10 +1,11 @@
 # The app manifest: `app-config.json`
 
-> **TL;DR** `app-config.json` tells ANT-OS and the App Store what your app is (`title`,
-> `version`, `tagline`), which tables it needs (`tables`), which app-to-app topics it uses
-> (`signals.topics`), and which deep-link parameters and intents it supports (`capabilities`).
-> It is bundled into the build and sent to the OS when the app connects.
-> **Use when** your app needs its own data tables, talks to other apps, or should be
+> **TL;DR** `app-config.json` tells ANT-OS and the App Store which build this is (`version`,
+> `tagline`), what the app needs in every license or project it is installed in (`tables`, `roles`,
+> `resource_types`, document folders), what optional starting structure it offers (`presets`), which
+> app-to-app topics it uses (`signals.topics`), and which deep-link parameters and intents it supports
+> (`capabilities`). It is bundled into the build and sent to the OS when the app connects.
+> **Use when** your app needs its own data tables, roles or types, talks to other apps, or should be
 > deep-linkable or drivable by the OS assistant.
 
 The file has a JSON Schema. Keep the `$schema` line, and your editor will autocomplete and
@@ -14,13 +15,25 @@ validate:
 { "$schema": "node_modules/@antcde/connect-ts/schemas/app-config.schema.json" }
 ```
 
-The schema is lenient on purpose: unknown keys are allowed and not used. Stick to the keys below.
+Every upload is checked against the schema; a problem is refused with a 422 that names the path
+(`/tables/0/columns/2/type: …`). Unknown keys are **ignored, not refused**, so a typo goes unnoticed.
+After an upload, open the version under **Versions** in the app's Store management and look at its
+**App configuration**: it lists the keys it recognised and, under "Ignored keys", the ones the platform
+doesn't read. The Store's publisher **Guides** include the full **App configuration guide**, with an
+example per key and what update and uninstall do.
+
+**Install creates, update adds, uninstall keeps.** Each install creates what the manifest declares in
+its scope. Each update adds what is new. Nothing is ever removed or retyped, and uninstalling leaves
+tables, data, roles and types in place, only no longer locked as your app's. Names are identities:
+renaming a table, column or role in a later version creates a second one next to the first.
 
 ## Rules
 
-- Keep `version` equal to `package.json` and the newest `CHANGELOG.md` entry.
+- Keep `version` equal to `package.json` and the newest `CHANGELOG.md` entry, and higher than any
+  version you uploaded before.
+- Always include `tables`; `[]` when the app stores no data.
 - Give tables a distinctive uppercase prefix for your app (`ACME_…`).
-- Treat columns as permanent: activation adds and updates columns but never drops them.
+- Treat tables, columns and roles as permanent: updates add, never drop, rename or retype.
 - Declare the topics you send or receive, and the query parameters you read.
 - Keep the `$schema` line, so editors validate the file.
 
@@ -33,12 +46,17 @@ The template's own `app-config.json`: one project table (`TEMPLATE_NOTES`), one 
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `version` | yes | Semver. Must equal `package.json` `version` and the newest `CHANGELOG.md` entry |
-| `title` | | App name shown in the App Store |
-| `tagline` | | One-line description shown in the App Store |
-| `tables` | | Tables created when the app is activated. Use `[]` if none |
-| `signals` | | App-to-app topics |
-| `capabilities` | | Deep-link query parameters and intents |
+| `version` | yes | Semver. Must equal `package.json` `version` and the newest `CHANGELOG.md` entry. Each upload must be higher than the app's highest version so far, or it is refused (422) |
+| `tagline` | | One-line description under the app's name in the Store. **Overwrites** the listing's tagline on every upload |
+| `tables` | yes | Tables created where the app is installed. `[]` when the app stores no data |
+| `roles` | | Roles the app needs; table `access` rules name them. See [Roles and row access](#roles-and-row-access) |
+| `resource_types` | | Custom task and project types. See [Task and project types](#resource_types-task-and-project-types) |
+| `presets` | | Optional starting structure. See [Presets](#presets) |
+| `signals` | | App-to-app topics. Documentation only; the platform creates nothing for them |
+| `capabilities` | | Deep-link query parameters and intents. Passed through as written, **not checked** on upload |
+
+There is no `title`: the app's name is part of its Store listing. A `title` key is ignored (it shows
+up under "Ignored keys").
 
 ## `tables`
 
@@ -61,31 +79,36 @@ The template's own `app-config.json`: one project table (`TEMPLATE_NOTES`), one 
 
 | Key | Meaning |
 | --- | --- |
-| `name` | Table name, unique within the app. Use a distinctive uppercase prefix for your app (`ACME_INSPECTIONS`); the name is how you query it |
+| `name` | Table name, unique within the app, and its identity across versions. Use a distinctive uppercase prefix for your app (`ACME_INSPECTIONS`); the name is how you query it |
 | `context` | `project` (default): one table per project the app is activated in. `license`: one license-wide table |
-| `master_table` | Marks the app's primary table |
+| `broadcasts_changes` | `true` sends a live event when rows change, so open screens refresh. Follows your latest version, on or off |
+| `row_security`, `access` | Row-level security and per-role rules. See [Roles and row access](#roles-and-row-access) |
 | `columns` | At least one column |
+| `master_table` | Accepted for compatibility; the platform does nothing with it. Leave it out |
 
 **Column keys**
 
-| Key | Meaning |
-| --- | --- |
-| `name` | Column name. Reserved: `id`, `session`, `created_at`, `updated_at`, `deleted_at` |
-| `type` | `text`, `text-field` (long text), `integer`, `float`, `boolean`, `date`, `dropdown`, `email`, `link`, `document` (file), `sbscode`, `table` |
-| `required` | Value required |
-| `is_unique` | Values unique across the **whole** table (not per project or per anything else) |
-| `is_indexed` | Indexed for filtering. At most 2 per table; not allowed on `text-field` or `link` |
-| `default_value` | Default for new records. For a dropdown, one of `options_value` |
-| `options_value` | Allowed values; required for `dropdown` |
-| `hint` | Help text shown to users |
-| `field_name` | Display name in the UI |
+| Key | Meaning | On update |
+| --- | --- | --- |
+| `name` | Column name, its identity across versions. Reserved: `id`, `session`, `created_at`, `updated_at`, `deleted_at` | |
+| `type` | `text`, `text-field` (long text), `integer`, `float`, `boolean`, `date`, `dropdown`, `email`, `link`, `document` (file), `sbscode`, `table`, `uuid` (an id; required for a `reference`) | Never changed |
+| `required` | Value required | Follows your latest version |
+| `is_unique` | Values unique across the **whole** table (not per project or per anything else) | Follows your latest version |
+| `is_indexed` | Indexed, for columns you filter or sort on. At most 5 per table; not on `text-field` or `link` | Only ever turned **on**, never off: another app may rely on the index |
+| `hint` | Help text shown to users | Follows your latest version |
+| `field_name` | Display name in the UI | Set at creation only |
+| `options_value` | Allowed values; required for `dropdown` | Set at creation only; the customer's afterwards |
+| `default_value` | Default for new records, in the column's JSON type (`true`, `5`, `"open"`). For a dropdown, one of `options_value` | Set at creation only |
+| `reference` | Points a `uuid` column at another table's row, or at a user, task, project or role. See [References](#references) | A missing reference is added |
+| `dms_folder` | For a `document` column: the folder its files go to. See [Document folders](#document-folders) | Created when missing |
 
 **What activation does.** Tables are created when a license activates the app in a project
-(project tables) or for the license (license tables). Activating a new version **creates and
-updates columns but never drops them**. A column you remove from the manifest keeps existing
-with its data, so plan renames as "add new, migrate, stop using old". If the project already
-has a table with the declared name, activation **adopts** it: it adds missing columns and updates
-`required`, `is_unique` and `hint` on existing ones.
+(project tables) or for the license (license tables). Activating a new version **adds columns but
+never drops them**. A column you remove from the manifest keeps existing with its data (it is only
+unlocked), so plan renames as "add new, migrate, stop using old". If the project already has a table
+with the declared name, activation **adopts** it: it adds missing columns and updates existing ones as
+the "On update" column above says. While your app is installed, a customer can't rename or delete your
+tables and columns, or change a column's reference, required, unique or index setting.
 
 **Local development.** An app opened from `/developer/<port>` is never activated, so its declared
 tables don't exist yet. See [app-anatomy.md](app-anatomy.md#declared-tables-dont-exist-in-developer-mode)
@@ -96,6 +119,168 @@ same data, which is a legitimate way for apps to share a dataset. Keep their col
 declarations compatible.
 
 How to read and write these tables: [capabilities/tables.md](capabilities/tables.md).
+
+### References
+
+A `uuid` column can point at a row of another table, or at a user, task, project or role. Tables may
+reference each other in any order: references are applied once every table exists.
+
+```json
+{ "name": "building", "type": "uuid", "reference": { "target_table": "ACME_BUILDINGS", "display_column": "name", "enforce_integrity": true } },
+{ "name": "inspector", "type": "uuid", "reference": { "target_type": "user" } }
+```
+
+| Key | Meaning |
+| --- | --- |
+| `target_type` | `table` (default), `user`, `task`, `project` or `role` |
+| `target_table` | The target table's name. Required when the target is a table |
+| `target_column` | Match a column of the target instead of its row id. Usually left out |
+| `display_column` / `display_field` | What is shown instead of the id: a column of the target table, or a field of a system entity (a user's name). Filled in when empty, never changed after |
+| `enforce_integrity` | Refuse a value that matches no target row. Only ever turned on |
+
+### Document folders
+
+A `document` column can say where its files go, as a path under the table owner's document root (the
+project for a project table, the license for a license table):
+
+```json
+{ "name": "photos", "type": "document", "dms_folder": "Inspections/Photos" }
+```
+
+Missing folders are created on install and update, and locked as your app's. Segments are separated by
+`/`, may not be empty and may not start with a dot. Users need the upload right on the folder.
+
+## Roles and row access
+
+Declare the roles your app needs under `roles`, then say per table what each role may do. Each install
+finds a role of that name in its scope, or creates it. A same-named role that no app manages is never
+taken over (its members would get your access); the install reports it.
+
+```json
+"roles": {
+  "planner": { "name": "Planner", "description": "Plans the inspections" },
+  "inspector": { "name": "Inspector" }
+},
+"tables": [
+  {
+    "name": "ACME_INSPECTIONS",
+    "row_security": true,
+    "columns": [
+      { "name": "inspector", "type": "uuid", "reference": { "target_type": "user" } },
+      { "name": "status", "type": "dropdown", "options_value": ["Open", "Approved"] }
+    ],
+    "access": {
+      "planner": { "read": true, "create": true, "update": true },
+      "inspector": {
+        "read": [
+          { "inspector": [{ "operator": "=", "value": "$user.id", "boolean": "and" }] },
+          { "status": [{ "operator": "=", "value": "Approved", "boolean": "and" }] }
+        ],
+        "update": [{ "inspector": [{ "operator": "=", "value": "$user.id", "boolean": "and" }] }]
+      }
+    }
+  }
+]
+```
+
+Inspectors read their own rows and every approved one, and update only their own; planners read,
+create and update everything.
+
+- `access`: role key → action (`read`, `create`, `update`, `delete`) → `true` (every row) or a rule.
+  Every role key must be declared in `roles`.
+- A rule is a list of **OR** branches. Inside a branch, columns are combined with **AND**. Each
+  condition has `operator`, `boolean` (`and`/`or`) and `value` or `values`.
+- Operators: `=`, `<>`, `<`, `>`, `<=`, `>=`, `like`, `not like`, `between` and `not between` (with
+  `values: [min, max]`), `is null`, `is not null`, and `visible` (the reference points at a row of your
+  app the user may see). `=` with `values: [...]` matches a set. `{ "$has": { "table", "column" } }` as
+  a branch key matches rows a visible row of that table points at.
+- Values may be `$user.id`, `$user.role_ids` or `$role.<key>`.
+- At most 5 rule columns per table; `text-field` and `link` columns can't be used. The system columns
+  `created_by`, `parent` and `task_id` can.
+- `row_security: true` switches the table on only while it is still empty. A table that already holds
+  rows stays off, and the customer's Configuration tab shows it.
+- Updates add missing links; a link the customer's admin removed stays removed.
+- Requires the environment's row-security feature. Without it these keys are accepted and ignored.
+
+How row security looks from your code: [capabilities/permissions.md](capabilities/permissions.md).
+
+## `resource_types`: task and project types
+
+Custom task and project types with their own fields, created in the license:
+
+```json
+"resource_types": {
+  "task": [
+    {
+      "key": "inspection",
+      "label": "Inspection",
+      "fields": [
+        { "key": "severity", "label": "Severity", "data_type": "select", "options": { "choices": ["Low", "High"] }, "is_required": true }
+      ]
+    }
+  ]
+}
+```
+
+- `task` and/or `project`, each a list of `{ key, label, description?, fields? }`. Keys are slugs.
+- A field is `{ key, label, data_type, is_required?, is_hidden?, options? }`; `data_type` is `string`,
+  `int`, `float`, `bool`, `date`, `datetime`, `uuid`, `select` or `json`.
+- Created when the app is installed in the license or any of its projects, if the installing user may
+  configure the license's types; otherwise a license admin adds them with the Store's configuration sync.
+- Only adds: a type with the same key is adopted, and nothing is changed or removed.
+
+Using them: [capabilities/types-and-templates.md](capabilities/types-and-templates.md).
+
+## Presets
+
+A preset is optional starting structure your app offers but never forces: labels, document folders,
+roles with their grants, workflow templates, extra tables. A **starter kit** or **bundle** that includes
+your app applies the presets it selects. Where the environment's `install_presets` feature is on, the
+buyer also picks presets on a plain Store install, and a license admin can apply them later from the
+app's Configuration. Either way a preset is applied **once per license**; afterwards it belongs to the
+customer, and updates and reinstalls never apply it again.
+
+```json
+"presets": {
+  "planning": {
+    "name": "Planning board",
+    "description": "Labels, a drawings folder, a planner role and an intake workflow",
+    "spec": {
+      "labels": [{ "key": "urgent", "name": "Urgent", "color": "#d32f2f" }],
+      "dms_folders": [{ "key": "drawings", "name": "Drawings" }],
+      "roles": [{
+        "key": "planner",
+        "name": "Planner",
+        "grants": [
+          { "subject": "table:ACME_INSPECTIONS", "permissions": ["tables.read", "tables.update"] },
+          { "subject": "folder:drawings", "permissions": ["dms.read", "dms.upload"] }
+        ]
+      }],
+      "workflows": [{
+        "key": "intake",
+        "name": "Intake",
+        "tasks": [
+          { "key": "plan", "title": "Plan the inspection", "duration_days": 2 },
+          { "key": "visit", "title": "Visit the site", "predecessors": ["plan"], "duration_days": 1 }
+        ]
+      }]
+    }
+  }
+}
+```
+
+| `spec` section | Entries |
+| --- | --- |
+| `tables` | The shape of top-level `tables`, created **unmanaged**: the customer may change them. `access` and `row_security` are refused here |
+| `labels` | `key`, `name`, `color?`, `icon?`, `parent?` (a label key), `scope?` (`license` or `project`) |
+| `dms_folders` | `key`, `name`, `parent?` (a folder key, same scope), `scope?` |
+| `roles` | `key`, `name`, `scope?`, `assign_admin?` (default `true`: the installing admin gets the role), `grants[{ subject, permissions }]`. Subjects: `table:<name>`, `folder:<key>`, `app:<appId>` |
+| `workflows` | `key`, `name`, `scope?`, `tasks[{ key, title, parent?, predecessors[], duration_days?, app_id?, app_state? }]`. Preset tasks can't run triggers |
+
+- Preset keys are lowercase letters, digits, `-` and `_`. A preset takes only `name`, `description` and
+  `spec`, so a misspelt key is refused.
+- Presets hold structure only: no records, files, demo project or triggers.
+- Your app must not depend on a preset's tables or roles; anything it needs belongs in the top-level keys.
 
 ## `signals`
 
@@ -182,9 +367,12 @@ independently of the copy in the App Store.
 
 ## Don't
 
-- Don't remove or rename a column and expect the old one to disappear.
+- Don't remove or rename a column, table or role and expect the old one to disappear.
 - Don't rely on `is_unique` per project. It is table-wide.
-- Don't add keys the schema doesn't know. They are ignored.
+- Don't add keys the schema doesn't know, such as `title`. They are ignored; check the version's
+  App configuration in the Store after an upload.
+- Don't expect a changed `options_value` or `default_value` to reach installs that already have the
+  column.
 
 ## See also
 

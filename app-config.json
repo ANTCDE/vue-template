@@ -1,6 +1,5 @@
 {
   "$schema": "node_modules/@antcde/connect-ts/schemas/app-config.schema.json",
-  "title": "ANT App Template",
   "version": "2.0.0",
   "tagline": "Reference app showing how an ANT app uses the platform.",
   "tables": [
