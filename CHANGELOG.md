@@ -3,6 +3,15 @@
 All notable changes to this app are documented here. This file is bundled into
 the built app and shown in the ANT App Store.
 
+### v2.1.0
+
+#### Features
+- **Note links follow Back and Forward** — the selected note in the tables example now follows the browser's Back and Forward buttons, and a link to a note opened while the app is running.
+
+#### Improvements
+- **Guides brought up to date with the platform** — server-side totals and counts, row-level security, recurring tasks and linked workflows, plan limits, the app configuration's roles, types and presets, and the behaviour rules the ANT apps follow.
+- **Current platform libraries** — built on the latest published ANT libraries and tooling.
+
 ### v2.0.0
 
 #### Features
