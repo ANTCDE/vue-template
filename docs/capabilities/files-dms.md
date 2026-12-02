@@ -137,6 +137,11 @@ comms.uploadDmsFiles(files: File[], options: {
 It only rejects when nothing could start at all: no project or license in context, or the project
 is read-only.
 
+**Plan limits.** When the license's plan has no storage left for a file, that file's result (and its
+progress event) has `status: 'error'` and `reason: 'limit'`; the others carry on. Say which files were
+refused for space rather than showing a generic failure. The OS can show its upgrade dialog for it:
+`signal({ showUpgrade: { quota: 'dms_storage_bytes' } })`.
+
 **Cancel.** `cancel(index)` cancels one file, `cancel()` all of them.
 - A queued file is dropped.
 - A file that is uploading is aborted.

@@ -29,7 +29,7 @@
    Always pass `per_page` and `page` via `buildTaskQuery`.
 8. **It works on test data and times out in production.** A huge page size
    (`per_page: 5000`, `limit: 100000`), or a whole table pulled in to aggregate in the browser.
-   → Real pagination; only query the columns you need; aggregate on smaller, filtered sets.
+   → Real pagination; only query the columns you need; let the server total with `aggregates`.
 9. **`connect.triggers` (or `vault`, `files`, `store`) is undefined.** Those namespaces don't
    exist. → `webhookTriggers`, `secrets`, `dms`, `apps`. See the service map in
    [calling-the-api.md](calling-the-api.md#service-map).

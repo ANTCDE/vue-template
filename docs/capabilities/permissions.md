@@ -25,6 +25,12 @@
     (see [tables.md](tables.md)).
   - Every DMS file has `permissions['dms.read' | 'dms.upload' | 'dms.delete' | 'dms.configure']`
     (see [files-dms.md](files-dms.md)).
+- **Row security.** A table can be switched to row-level security: members then only see the rows their
+  roles' rules allow, and each row returned carries `_can_update` / `_can_delete` for the reader. The
+  server applies it to every query, so your code queries as usual. An app declares the roles and rules in
+  `app-config.json` (`roles`, `tables[].access`, `tables[].row_security`; see
+  [../app-manifest.md](../app-manifest.md#roles-and-row-access)). It needs the environment's
+  `row_security` feature.
 - **Archived projects.** `context.value.projectReadOnly` is `true` when the selected project is
   archived. The API refuses every write there, whatever the user's permissions.
 
@@ -36,7 +42,8 @@
   gating is that users never see a button that will fail.
 - Hide or disable write actions when `projectReadOnly` is true, before the user meets a refusal.
 - For **table** actions, use the table's `permissions` combined with `isProjectAdmin` (the
-  template's Tables example shows how).
+  template's Tables example shows how). On a row-secured table, gate per-row edit and delete on the
+  row's `_can_update` / `_can_delete` as well.
 - For **file** actions, use each file's own `permissions` as they are. The server already computed
   them, admin rights included. For a folder, rename and move depend on its parent's permissions.
 - Fail closed. With no license or project selected, `usePermissions` returns `false`, and your UI
@@ -101,10 +108,12 @@ app really has to manage access:
 |---|---|
 | `rbacRoles.fetchRoles(resourceType, resourceId)` | Roles of a license or project |
 | `rbacRoles.createRole` / `updateRole` / `deleteRole` | Manage roles |
-| `rbacRoles.givePermission` / `revokePermission` / `syncPermissions` | Change a role's permissions |
-| `rbacRoles.addUserRole` / `removeUserRole` / `syncUsers` | Assign users to roles |
+| `rbacRoles.givePermission` / `revokePermission` | Change a role's permissions, one at a time |
+| `rbacRoles.addUserRole` / `removeUserRole` | Assign users to roles, one at a time |
 | `rbacPermissions.fetchUserRolesAndPermissions(resource, resourceId)` | The current user's roles and permissions |
 | `rbacPermissions.giveUserResourcePermissions` / `revokeUserResourcePermissions` | Direct, per-resource grants to a user |
+| `tableAccess.getAccess(tableId)` / `putAccess(tableId, grants)` | A table's row security: which role may read, create, update or delete which rows (`conditions: null` means every row). `putAccess` replaces all links. 404 while the environment's `row_security` feature is off |
+| `tableAccess.getRecordGrants` / `createRecordGrant` / `deleteRecordGrant(tableId, recordId, …)` | Share one row with a role (`read`, `update` or `delete`) beyond what the rules allow; `getRecordGrantCounts(tableId)` counts them per role |
 
 ## Don't
 

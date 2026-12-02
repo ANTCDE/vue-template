@@ -27,7 +27,8 @@
   [../app-anatomy.md](../app-anatomy.md#declared-tables-dont-exist-in-developer-mode).
 - Always give a query an `as` alias. The response is keyed by that alias.
 - Paginate with `limit` + `offset` and show the total from `stats.count`. Never load a whole table to count it,
-  filter it or aggregate it in the browser.
+  filter it or total it in the browser: filter with `conditions`, and let the server count, sum or average
+  with `aggregates` (see [Totals and counts](#totals-and-counts-aggregates)).
 - Gate write UI on `permissions['tables.create' | 'tables.update' | 'tables.delete']`, on project admin, and on
   `context.projectReadOnly`. The API refuses writes in an archived project anyway.
 - Reset your state when `projectId` changes. The iframe is **not** reloaded when the user switches project, and a
@@ -92,7 +93,32 @@ Other per-table query options:
 - `includeLabels: true` adds `_labels` to each row.
 - `includeLockInfo` is on by default and adds `_lock`.
 - `includeUserColumn: 'column_name'` resolves a user column.
-- `groupBy` groups the rows.
+- `groupBy` groups the rows; together with `aggregates` it computes one total per group (below).
+
+### Totals and counts (`aggregates`)
+
+The server aggregates. Add `aggregates` to a table query and the response carries one row per group
+in `result[alias].aggregates`, and no records. Each aggregate is `{ fn, column?, as? }` with `fn` one of
+`count`, `sum`, `avg`, `min`, `max`; only `count` may leave out the column, and `as` defaults to
+`<fn>_<column>` (or `count`). `groupBy` takes one column or several; without it you get a single row.
+Columns with `conditions` still filter the rows first.
+
+```ts
+const result = await queryApi.execute({
+  tables: [{
+    id: tableId,
+    as: 'byStatus',
+    columns: [{ name: 'due', conditions: [{ operator: '>=', value: '2026-01-01' }] }],
+    groupBy: 'status',
+    aggregates: [{ fn: 'count' }, { fn: 'sum', column: 'hours', as: 'hours' }],
+  }],
+})
+result?.byStatus.aggregates // [{ status: 'open', count: 12, hours: 40.5 }, { status: 'done', count: 30, hours: 96 }]
+```
+
+Projects have the same: `projects.aggregateProjects(licenseId, { filters?, group_by?, aggregates })`
+groups and totals over exactly the projects `getProjects` would return, on their type fields
+(`aggregates: [{ fn, field?, as? }]`, `group_by: ['type_key']` or field keys).
 
 **Writing.**
 
@@ -143,8 +169,8 @@ onScopeDispose(stop)
 ## Don't
 
 - Don't use giant `limit` values (10000+) to avoid paginating. Large results come back slowly and can be truncated.
-- Don't aggregate a whole table in the browser. Filter on the server with conditions, or keep a summary table
-  that you write to.
+- Don't load a whole table to total it in the browser. Ask for `aggregates`; the server counts, sums and
+  averages over every matching row.
 - Don't write by table name, and don't cache a table id across a project switch.
 - Don't store credentials in a table. Use the Vault ([vault.md](vault.md)).
 - Don't call `connect.tables.*` directly. Wrap every call in `useApi`.
