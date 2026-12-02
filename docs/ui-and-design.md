@@ -168,7 +168,8 @@ The ANT apps hold themselves to these. Users notice when an app doesn't.
   - Show "nothing here" only after a read **succeeded**. The first frame has neither data nor
     `isLoading`, and a failed read is an error, not "none".
 - **Reset a dialog as it opens, never as it closes.** A form that empties, shows validation errors or loses
-  its title while it fades out is a bug. Reset in `watch(open, isOpen => { if (isOpen) reset() })`; the
+  its title while it fades out is a bug. Reset in `watch(open, isOpen => { if (isOpen) reset() }, { immediate: true })` (immediate, so a dialog
+  that mounts already open is reset too); the
   close handler only sets `open` to `false`. Clear something that must not linger (a secret) in the
   dialog's `@after-leave`. Take checks that compare against data the save changes ("name already taken")
   at open, or they flash on the item you just saved.

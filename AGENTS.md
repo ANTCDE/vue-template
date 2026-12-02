@@ -159,8 +159,9 @@ export function useThings() {
   gone on reload (docs/sandbox.md). Third-party calls: `comms.externalFetch`. Camera: `comms.captureMedia`.
 - `connect.triggers` / `connect.vault` / `connect.files` don't exist: use
   `webhookTriggers`, `secrets`, `dms`.
-- Auto-imports cover only `vue`, VueUse and `useDisplay`: don't import those, import everything else
-  (types, `vue-i18n`, `@antcde/*`, your own modules) explicitly.
+- Auto-imports cover `vue`, VueUse, `useDisplay` and the exports of `src/composables`, `src/stores` and
+  `src/plugins`. Don't import from `vue` or VueUse; import types, `vue-i18n`, `@antcde/*` and your own modules
+  explicitly anyway, so a reader can see where they live.
 
 ## Verify your work
 
