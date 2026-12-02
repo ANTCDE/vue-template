@@ -5,7 +5,6 @@
  * installed before mount. Vuetify's styles load as an import side effect; that is fine at any
  * import position because nothing renders until mount().
  */
-import { createApp } from 'vue'
 import { i18n } from '@/lang/language'
 import { provideContext } from '@/plugins/context'
 import App from './App.vue'

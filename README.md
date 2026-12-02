@@ -17,35 +17,6 @@ Then open ANT-OS and go to **`/developer/5174`**. The OS loads your local dev se
 with your real session and context. Outside the OS (`http://localhost:5174` on its own) the
 app has no host to talk to.
 
-## Installing before the stable SDK
-
-> Temporary. Remove this section once `@antcde/connect-ts` 0.4.33 is on npm.
-
-This branch already asks for the SDK release that adds OS uploads and feature flags
-(`@antcde/connect-ts` ^0.4.33, `@antcde/vue-utils` ^0.2.28, `@antcde/component-library` ^0.1.31).
-Until that release is published, `pnpm install` can't resolve those ranges. Install the newest release
-candidates instead:
-
-1. Look up the newest rc: `npm view @antcde/connect-ts dist-tags`. Use the **same rc number** for all
-   three packages, because `vue-utils` pins its own `connect-ts`.
-2. Add this at the **very top** of `pnpm-workspace.yaml`. The linter wants these keys before `allowBuilds`.
-
-   ```yaml
-   minimumReleaseAgeExclude:
-     - '@antcde/component-library@0.1.31-rc.7'
-     - '@antcde/connect-ts@0.4.33-rc.7'
-     - '@antcde/vue-utils@0.2.28-rc.7'
-
-   overrides:
-     '@antcde/component-library': 0.1.31-rc.7
-     '@antcde/connect-ts': 0.4.33-rc.7
-     '@antcde/vue-utils': 0.2.28-rc.7
-
-   ```
-3. `pnpm install`, then `pnpm dev --force` (`--force` drops a dev server's cached copy of the old SDK).
-4. **Never commit this change.** `pnpm-workspace.yaml` is tracked, so stage around it:
-   `git add -- . ':!pnpm-workspace.yaml'`.
-
 ## What's inside
 
 | Tab (`src/examples/`) | Shows |

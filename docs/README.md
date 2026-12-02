@@ -6,30 +6,30 @@ Start with [concepts.md](concepts.md) if ANT is new to you. AI assistants start 
 **Foundations**
 
 - [concepts.md](concepts.md): the shell, iframe apps, license → project → task, the app lifecycle
-- [app-anatomy.md](app-anatomy.md): the template file by file; running inside ANT-OS
+- [app-anatomy.md](app-anatomy.md): the template file by file, the feature-folder layout of a real app; running inside ANT-OS
 - [shell-integration.md](shell-integration.md): context, toolbar, notifications, notepad, URL, theme, i18n, phones
 - [calling-the-api.md](calling-the-api.md): `connect`, `useApi`, errors, pagination, service map
 - [signals-and-realtime.md](signals-and-realtime.md): asking the OS, live updates, topics, channels
-- [app-manifest.md](app-manifest.md): `app-config.json` reference
+- [app-manifest.md](app-manifest.md): `app-config.json` reference: tables, roles and row access, types, presets
 
 **Capabilities**
 
-- [capabilities/tables.md](capabilities/tables.md): dynamic tables
+- [capabilities/tables.md](capabilities/tables.md): dynamic tables, server-side totals
 - [capabilities/files-dms.md](capabilities/files-dms.md): documents and files
-- [capabilities/tasks-and-workflows.md](capabilities/tasks-and-workflows.md): tasks, templates, workflows
+- [capabilities/tasks-and-workflows.md](capabilities/tasks-and-workflows.md): tasks, templates, workflows, recurring tasks
 - [capabilities/triggers.md](capabilities/triggers.md): server-side actions
 - [capabilities/vault.md](capabilities/vault.md): credentials and OAuth applications
 - [capabilities/scripts.md](capabilities/scripts.md): server-side Python
-- [capabilities/permissions.md](capabilities/permissions.md): roles and permissions
+- [capabilities/permissions.md](capabilities/permissions.md): roles and permissions, row security
 - [capabilities/labels-sbs.md](capabilities/labels-sbs.md): labels and SBS codes
 - [capabilities/feature-flags.md](capabilities/feature-flags.md): environment feature flags
 - [capabilities/types-and-templates.md](capabilities/types-and-templates.md): custom types and project templates
 
 **Building and shipping**
 
-- [ui-and-design.md](ui-and-design.md): tokens, shared components, accessibility
+- [ui-and-design.md](ui-and-design.md): tokens, shared components, accessibility, behaviour rules
 - [testing.md](testing.md): test helpers and conventions
-- [publishing.md](publishing.md): build, version, publish, supported devices, self-hosting
+- [publishing.md](publishing.md): build, version, changelog style, publish, supported devices, self-hosting
 - [scenarios.md](scenarios.md): how capabilities combine (illustrative examples)
 - [pitfalls.md](pitfalls.md): symptom → cause → fix
 

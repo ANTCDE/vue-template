@@ -15,7 +15,15 @@ function publish() {
   if (!message.value.trim())
     return
   // Delivered to every OTHER app on the topic in this project — never back to the sender.
-  signal({ topic: { name: TOPIC, scope: 'project', data: { message: message.value.trim() } } })
+  signal({
+    topic: {
+      name: TOPIC,
+      scope: 'project',
+      data: {
+        message: message.value.trim(),
+      },
+    },
+  })
   message.value = ''
 }
 
@@ -29,8 +37,17 @@ onScopeDispose(() => stop())
 // this demo takes a title only because it can't know the ids of apps installed on your license.
 const splitTitle = ref('')
 function openSplit() {
-  if (splitTitle.value.trim())
-    signal({ openSplit: { app: { title: splitTitle.value.trim() }, pane: 1, layout: 'v' } })
+  if (splitTitle.value.trim()) {
+    signal({
+      openSplit: {
+        app: {
+          title: splitTitle.value.trim(),
+        },
+        pane: 1,
+        layout: 'v',
+      },
+    })
+  }
 }
 </script>
 

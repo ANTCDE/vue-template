@@ -149,6 +149,7 @@ notepad show the same entity, broadcast the change (for tasks:
 | Archived project write | Refused by the API | Prevent it: disable writes when `context.projectReadOnly` |
 | Network failure outside `connect` (e.g. a storage PUT) | Your own exception | Show your own `notifications.error` |
 | A permission you don't have | Refused by the API | Gate the UI with `usePermissions`. See [capabilities/permissions.md](capabilities/permissions.md) |
+| A write the license's plan doesn't allow (a sixth project on a small plan, storage full) | `api.error.value` with `name === 'LicenseLimitError'`; the OS has already shown its upgrade dialog or a toast | Tell it apart from "no permission" with `isLimitRefusal(error)` from `@antcde/connect-ts`. Don't show a second message |
 
 ## Pagination: three conventions
 
@@ -172,13 +173,13 @@ on test data and fails on real projects.
 | --- | --- | --- |
 | `tables`, `columns`, `records`, `recordLocks`, `tableQueries`, `columnReferences`, `revisions` | Dynamic tables | [tables.md](capabilities/tables.md) |
 | `dms`, `downloads` | Documents and files | [files-dms.md](capabilities/files-dms.md) |
-| `tasks`, `tasksQuery`, `workflows` | Tasks, templates, workflows | [tasks-and-workflows.md](capabilities/tasks-and-workflows.md) |
+| `tasks`, `tasksQuery`, `workflows`, `taskSeries`, `templatePlans` | Tasks, templates, workflows, recurring tasks, linked subflows | [tasks-and-workflows.md](capabilities/tasks-and-workflows.md) |
 | `webhookTriggers`, `webhookTriggerVersions`, `webhookTriggerSecrets`, `webhookTriggersHistory`, `webhookEvents`, `webhookConfig`, `webhookDatasetSources` | Triggers | [triggers.md](capabilities/triggers.md) |
 | `secrets`, `oauthClients` | The Vault; OAuth applications | [vault.md](capabilities/vault.md) |
 | `scripts` | Scripts | [scripts.md](capabilities/scripts.md) |
 | `labels`, `sbs` | Labels; SBS codes | [labels-sbs.md](capabilities/labels-sbs.md) |
 | `resourceTypes`, `propagations` | Custom types; project templates | [types-and-templates.md](capabilities/types-and-templates.md) |
-| `rbacRoles`, `rbacPermissions` | Roles and permissions | [permissions.md](capabilities/permissions.md) |
+| `rbacRoles`, `rbacPermissions`, `tableAccess` | Roles and permissions; row security and record grants | [permissions.md](capabilities/permissions.md) |
 | `projects`, `projectUsers`, `licenses`, `users` | Projects, members, licenses, users | — |
 | `notifications` | Notification rules and subscriptions (not toasts; for those use `comms.notifications`) | — |
 | `apps` | App Store data | [publishing.md](publishing.md) |

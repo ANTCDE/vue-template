@@ -158,7 +158,7 @@ sequenceDiagram
 |---|---|
 | `openSplit` signal | The OS lays out the panes. Apps never embed each other. |
 | **Topic** declared in both apps' `signals.topics` (`direction: ["send"]` in the map app, `["receive"]` in the details app) | Loose coupling: the map doesn't need to know who listens. The declaration documents the contract and its payload schema in the App Store. |
-| `capabilities.queryParams.locationId` plus a `route` signal and `initialRouteQuery` | Deep links: the details app can be opened straight on a location, and the OS URL always reflects what is shown. |
+| `capabilities.queryParams.locationId` bound with `useAppQueryParam` | Deep links: the details app can be opened straight on a location, and the OS URL always reflects what is shown. |
 | `select` signal | If picking a location should also change the OS's selected SBS, the app asks the OS (`select: { sbs: code }`) instead of keeping its own idea of the selection. |
 
 ```ts
@@ -166,14 +166,13 @@ sequenceDiagram
 signal({ openSplit: { app: { id: detailsAppId }, pane: 1, layout: 'v' } })
 signal({ topic: { name: 'location-selected', scope: 'project', data: { locationId } } })
 
-// Details app
-const current = ref(context.value.initialRouteQuery?.locationId ?? null)
-const stop = signal.receive((s) => {
+// Details app: the deep link, Back/Forward and the OS URL in one ref
+const current = useAppQueryParam(comms, 'locationId')
+const stop = comms.signal.receive((s) => {
   if (s.topic?.name === 'location-selected')
     current.value = s.topic.data.locationId
 })
 onScopeDispose(stop)
-watch(current, id => signal({ route: { query: { locationId: id } } }))
 ```
 
 **How topic delivery works** (current behaviour, so design for it):
@@ -190,8 +189,9 @@ watch(current, id => signal({ route: { query: { locationId: id } } }))
 **Pitfalls**
 - Prefer `app: { id }` over `app: { title }` in `openSplit`, because titles can change and are
   translated.
-- Read `initialRouteQuery` once, on start. Signals sent before the handshake are lost, so don't
-  rely on an early `route` signal.
+- Don't wait for an early `route` signal: signals sent before the handshake are lost.
+  `useAppQueryParam` starts from `initialRouteQuery` for that reason. To open the details app on a
+  location straight away, pass it in `openSplit`: `{ app: { id }, pane: 1, query: { locationId } }`.
 - Keep topic payloads small and validate them. They come from other apps.
 
 See [signals-and-realtime.md](signals-and-realtime.md), [app-manifest.md](app-manifest.md) and

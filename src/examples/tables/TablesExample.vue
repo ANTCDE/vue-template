@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { Note } from './useNotes'
-import { ref, watch } from 'vue'
+import { useAppQueryParam } from '@antcde/vue-utils'
 import ExampleSection from '@/examples/_shared/ExampleSection.vue'
 import ScopeNotice from '@/examples/_shared/ScopeNotice.vue'
 import { injectContext } from '@/plugins/context'
 import { useGlobalStore } from '@/stores/app.store'
 import { NOTES_TABLE, useNotes } from './useNotes'
 
-const { comms: { context, signal }, i18n: { t } } = injectContext()
+const { comms, i18n: { t } } = injectContext()
 const { projectId } = useGlobalStore()
 const { state, notes, total, page, pageCount, isLoading, creatingTable, canCreate, canDelete, canCreateTable, create, remove, createTableForDevelopment } = useNotes()
 
@@ -22,13 +22,13 @@ async function submit() {
 }
 
 // Deep link: `noteId` is declared under capabilities.queryParams in app-config.json.
-// Read it once from initialRouteQuery (signals sent before the handshake are lost),
-// then mirror every change back to the OS URL with a `route` signal.
-const selectedId = ref<string | null>(context.value.initialRouteQuery?.noteId ?? null)
-watch(selectedId, noteId => signal({ route: { query: { noteId } } }))
+// Synced both ways with the OS URL: opening a link, Back/Forward and writing it here.
+const selectedId = useAppQueryParam(comms, 'noteId')
 
 function select(note: Note) {
-  selectedId.value = selectedId.value === note.id ? null : note.id
+  selectedId.value = selectedId.value === note.id
+    ? null
+    : note.id
 }
 </script>
 

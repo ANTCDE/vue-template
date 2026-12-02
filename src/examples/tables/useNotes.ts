@@ -1,6 +1,5 @@
 import type { TablePermissions } from '@antcde/connect-ts'
 import { useApi } from '@antcde/vue-utils'
-import { computed, ref, shallowRef, watch } from 'vue'
 import { manifest } from '@/manifest'
 import { injectContext } from '@/plugins/context'
 import { useGlobalStore } from '@/stores/app.store'
@@ -69,14 +68,16 @@ export function useNotes() {
     if (!tableId.value)
       return
     const result = await queryApi.execute({
-      tables: [{
-        id: tableId.value,
-        as: 'notes', // the response is keyed by this alias
-        columns: ['title', 'body', 'status', 'due'],
-        sortBy: 'title',
-        limit: PAGE_SIZE,
-        offset: (page.value - 1) * PAGE_SIZE,
-      }],
+      tables: [
+        {
+          id: tableId.value,
+          as: 'notes', // the response is keyed by this alias
+          columns: ['title', 'body', 'status', 'due'],
+          sortBy: 'title',
+          limit: PAGE_SIZE,
+          offset: (page.value - 1) * PAGE_SIZE,
+        },
+      ],
     })
     // useApi does not throw: a failed call resolves to `null`, and the OS already showed a toast.
     const notesTable = result?.notes
@@ -109,7 +110,9 @@ export function useNotes() {
   async function create(title: string) {
     if (!tableId.value)
       return
-    await createApi.execute(tableId.value, { record: { title, status: 'open' } })
+    await createApi.execute(tableId.value, {
+      record: { title, status: 'open' },
+    })
     if (createApi.error.value)
       return
     notifications.success(t('examples.tables.created'))
@@ -119,7 +122,11 @@ export function useNotes() {
   async function remove(note: Note) {
     if (!tableId.value || !projectId.value)
       return
-    await deleteApi.execute({ project: projectId.value, table: tableId.value, records: [note.id] })
+    await deleteApi.execute({
+      project: projectId.value,
+      table: tableId.value,
+      records: [note.id],
+    })
     if (!deleteApi.error.value)
       await load()
   }

@@ -46,7 +46,9 @@ export function useTriggerRunner() {
     }
     catch (error) {
       // Only the message crosses the iframe boundary — there is no `error.response` here.
-      failure.value = error instanceof Error ? error.message : String(error)
+      failure.value = error instanceof Error
+        ? error.message
+        : String(error)
     }
     finally {
       running.value = false
@@ -55,5 +57,12 @@ export function useTriggerRunner() {
 
   watch(scope, () => void load(), { immediate: true })
 
-  return { triggers, isLoading: listApi.isLoading, running, result, failure, run }
+  return {
+    triggers,
+    isLoading: listApi.isLoading,
+    running,
+    result,
+    failure,
+    run,
+  }
 }

@@ -10,6 +10,10 @@ passing. Add tests where behaviour is worth guarding: pure helpers (parsing a re
 data) are the cheapest wins.
 
 - **Feature flags in tests:** set them on the mock, e.g. `mockContext.comms.context.value.features = { 'my-flag': true }`.
+- **Phone layout in tests:** `useHostDevice(comms.context)` reads `context.device`, so set
+  `mockContext.comms.context.value.device = { class: 'phone', touch: true }`. `createMockAppContext({ device: 'phone' })`
+  only sets the mock's own `device` (a `useHostDevice` result that `mountWithContext` provides next to `comms`),
+  for apps whose `injectContext()` exposes a `device`; the template's doesn't.
 - **Tests aren't type-checked** by `pnpm type-check` (it covers `src/` only), so a type error in a test
   only shows up when that test runs.
 
@@ -57,7 +61,7 @@ So don't create Vuetify or i18n yourself in a test file.
 
 | Helper | What it does |
 |---|---|
-| `createMockAppContext({ license?, connect?, messages? })` | Builds the full mock and returns `{ comms, i18n, colorMode, emitSignal, sentSignals }`. Every `connect.<service>.<method>` is an auto-stubbed `vi.fn()` that resolves `undefined`, which `useApi` turns into your declared default. Pass `connect` only for the methods whose result a test depends on. Pass `messages` (for example your `en.json`) to get real text. The context has a license; `project` and `task` are `null` and there is **no `user`** until you set them (`comms.context.value.user = createMockUser()`). |
+| `createMockAppContext({ license?, connect?, messages?, device? })` | Builds the full mock and returns `{ comms, i18n, colorMode, device, emitSignal, sentSignals }`. `comms.uploadDmsFiles` resolves every file as `done`. Every `connect.<service>.<method>` is an auto-stubbed `vi.fn()` that resolves `undefined`, which `useApi` turns into your declared default. Pass `connect` only for the methods whose result a test depends on. Pass `messages` (for example your `en.json`) to get real text. The context has a license; `project` and `task` are `null` and there is **no `user`** until you set them (`comms.context.value.user = createMockUser()`). |
 | `emitSignal(signal)` / `sentSignals` | `emitSignal` simulates a signal from the OS to every `signal.receive`. The mock's `signal.with()` doesn't filter: its handler also gets every emitted signal **as is** (the whole signal, not the `cause`), so emit the shape your handler reads. `sentSignals` records everything the app sent. |
 | `testAppSetup(App, ctx, { provideContext })` | Registers five tests: 1. mounts with your real `provideContext`; 2. throws when it is missing; 3. has a `VApp` and survives a dark ↔ light toggle; 4. renders text with i18n; 5. survives flushing every on-mount fetch. |
 | `mountWithContext(component, { mockContext, props?, slots?, user?, context?, pinia?, router?, mountOptions? })` | Mounts with the mock context provided under the `'appContext'` key, so `injectContext()` resolves without any `vi.mock`. Returns `{ wrapper, user, context }`. |

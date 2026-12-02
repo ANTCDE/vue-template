@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import { examples } from '@/examples'
 import { injectContext } from '@/plugins/context'
 

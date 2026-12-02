@@ -28,6 +28,8 @@
 - **Turn off browser autofill on pickers.** Put `autocomplete="off"` and `aria-autocomplete="none"` on
   every `v-select`, `v-autocomplete` and `v-combobox`.
 - **Translate every user-facing string** with `t()`, and keep `en`, `nl` and `de` in step.
+- **Keep components small.** 250 lines at most for a component, composable or store; start splitting
+  at 200. See [app-anatomy.md](app-anatomy.md#growing-past-the-examples) for where the pieces go.
 
 ## Canonical pattern
 
@@ -89,27 +91,36 @@ already follow the tokens and the accessibility rules.
 - `AntInput`, `AntNumberField`, `AntSelect`, `AntMultiSelect`, `AntToggle`, `AntOptionPicker`: inputs.
 - `AntRadioCards`, `AntCheckboxCards`: single or multiple choice shown as cards.
 - `AntSearchField`, `AntFilterChips`, `AntFilterSelect`: search and filtering.
-- `AntSectionCard`, `AntPanelSection`, `AntScopePanel`: grouping a form into sections. `AntScopePanel`
-  groups settings by who is allowed to change them.
+- `AntSectionCard`, `AntPanelSection`: grouping a form into sections.
 - `AntSaveBar`: the floating "unsaved changes" bar with save and discard.
-- `AntDialogShell`: standard dialog chrome.
+- `AntDialogShell`: standard dialog chrome (title, body, `actions` slot, `busy`). `fullscreen` gives the
+  phone form: edge to edge, sliding up; add `clear-dock` to keep the bottom 80px free for the OS dock.
 - `AntHintBanner`, `AntHintTip`: inline guidance.
+- `AntNoticeAlert`: an inline notice (`type` error, warning, info or success, with `headline`, `body`
+  and an `action` slot), for a failed refresh or a state the user should know about.
 - `AntStatusPill`: a status badge. Its tone is one of the `PillTone` values.
 - `AntActionMenu`: an overflow menu of actions.
-- `AntResourceTile`, `AntColumnMapRow`: a resource tile, and a source→target column mapping row.
 
-**Platform-aware components:**
-- `StackedLabels`, `BulkLabelsMenu`, `GlobalLabelBadge`, `LabelsMenuCard`: show and assign labels
-  (see [capabilities/labels-sbs.md](capabilities/labels-sbs.md)).
-- `DmsFilePicker`: pick files from the project's document management.
-- `PermissionCard`: show and edit role permissions.
+**Other components and helpers:**
+- `AntBottomSheet`: a bottom sheet with detents (`peek`, `half`, `full` or a pixel height), drag to
+  resize and a scrim. The system Back gesture closes it (`close-on-back`, on by default).
+- `useSheetHistory(open)`: the same Back-closes-it behaviour for an overlay of your own, such as a
+  fullscreen dialog on a phone.
 - `RichTextEditor`: rich text with mentions.
-- `TaskFlow`: an embedded workflow view.
-- `BaseDeleteDialog`, `BaseConfirmDialog`: confirmation dialogs.
-- `BaseLimitedButton`: a button that shows the plan-limit badge when a license limit is reached.
+- `BaseDeleteDialog`: a delete confirmation.
+- `formatBytes(bytes)`: a file size for display (1 KB = 1024 B; `null` prints an em dash).
 - `AntTourZone`: highlights a region while the OS tour is running. Connect it with
   `useAppTourMode().connectContext(comms.context)` (exported by `@antcde/vue-utils`, and re-exported by
   the component library).
+
+**Deprecated exports.** The package root still exports components that serve one ANT feature (labels,
+permissions, task flows, plan limits, triggers, the file picker) and older `Base*` components. They are
+marked `@deprecated` in the types, have moved to a private package or are unused, and disappear in the
+next minor: `StackedLabels`, `BulkLabelsMenu`, `GlobalLabelBadge`, `LabelsMenuCard`, `DmsFilePicker`,
+`PermissionCard`, `TaskFlow`, `BaseLimitedButton`, `BaseConfirmDialog`, `AntScopePanel`,
+`AntResourceTile`, `AntColumnMapRow` and others. Don't use them; your editor strikes them through. For
+uploads use `comms.uploadDmsFiles` ([capabilities/files-dms.md](capabilities/files-dms.md)); for labels,
+see [capabilities/labels-sbs.md](capabilities/labels-sbs.md).
 
 **Bundle size.** The library doesn't mark itself side-effect free yet, so the first component you
 import pulls in the whole library (several hundred kB, including the rich-text editor). That cost is
@@ -122,9 +133,13 @@ Vuetify component is lighter. Check `pnpm build` output after adding the first i
 ## What the Vite factory gives you
 
 - **Auto-imports:** the APIs of `vue`, `@vueuse/core` and `@vueuse/math`, Vuetify's `useDisplay`, plus
-  everything exported from `src/composables`, `src/stores` and `src/plugins`. Nothing else is
-  auto-imported. In particular, import `vue-i18n`, `vue-router` and the `@antcde/*` packages explicitly.
-  The template imports explicitly everywhere, which is easier to read and easier for tools to follow.
+  everything exported from `src/composables`, `src/stores` and `src/plugins`. Use them as the ANT apps
+  do:
+  - Don't import from `vue` or VueUse: `ref`, `computed`, `watch`, `useLocalStorage`, … are just there.
+  - Do import **types** (`import type { Ref } from 'vue'`): types are never auto-imported.
+  - Do import **your own** composables, stores and plugins with a relative or `@/` import, even though
+    they are auto-imported. A bare `useNotes()` doesn't tell a reader where it lives.
+  - Do import everything else: `vue-i18n`, `vue-router`, `pinia`, the `@antcde/*` packages.
 - **Component auto-registration:** every `.vue` under `src/components` is registered globally, except
   files or folders whose name starts with `_` and anything inside a nested `components/` folder. Use
   `_Private.vue` for components that belong to one parent.
@@ -134,11 +149,43 @@ Vuetify component is lighter. Check `pnpm build` output after adding the first i
 - **Generated files:** `auto-imports.d.ts`, `components.d.ts` and `.eslintrc-auto-import.json` are
   generated by `pnpm dev` / `pnpm build` and are git-ignored.
 
+## Behaviour rules
+
+The ANT apps hold themselves to these. Users notice when an app doesn't.
+
+- **Busy buttons.** Anything that starts a request ends one of two ways. Either the dialog stays open and
+  busy (confirm button spinning, every other control disabled) until the request is done **and** the data
+  behind it has been re-read, then closes; or it closes at once and the content behind it shows a loading
+  state until the new data is in. Never close and leave stale content that silently swaps later. Without a
+  dialog, the control itself spins and is disabled for that span (`<v-btn :loading="busy"
+  :disabled="busy">`). A click that only opens a dialog or navigates needs none of this.
+- **Keep content on screen while reloading.** Show a blocking placeholder only when nothing has ever been
+  read for this view. A refetch, a tab switch or a failed refresh keeps what is there, with a progress bar
+  or the control's own loading state; report a failed refresh inline above the kept content
+  (`AntNoticeAlert`). Only switching to another entity, such as another project, may drop the data.
+  - Gate a blocking spinner on `isLoading && !hasData`, never on `isLoading` alone.
+  - Don't set the list to `[]` at the start of a fetch, or in its `catch`.
+  - Show "nothing here" only after a read **succeeded**. The first frame has neither data nor
+    `isLoading`, and a failed read is an error, not "none".
+- **Reset a dialog as it opens, never as it closes.** A form that empties, shows validation errors or loses
+  its title while it fades out is a bug. Reset in `watch(open, isOpen => { if (isOpen) reset() }, { immediate: true })` (immediate, so a dialog
+  that mounts already open is reset too); the
+  close handler only sets `open` to `false`. Clear something that must not linger (a secret) in the
+  dialog's `@after-leave`. Take checks that compare against data the save changes ("name already taken")
+  at open, or they flash on the item you just saved.
+- **250 lines per component, composable or store.** Split earlier when a component holds both state and
+  the markup of several sections: sections become child components (props in, events out), state and side
+  effects become composables.
+
 ## i18n
 
-- **Dates and numbers:** format with the user's locale, e.g.
-  `new Intl.DateTimeFormat(i18n.locale.value, { dateStyle: 'medium' }).format(new Date(task.due))`.
-  (`formatDate` from `@antcde/vue-utils` always prints DD-MM-YYYY.)
+- **Dates:** `formatDate(value, { preset, locale })` from `@antcde/vue-utils` is the platform's date
+  format. Presets: `short` (the default, `DD-MM-YYYY`), `medium`, `long`, `monthDay`, `shortDateTime`,
+  `mediumDateTime`, and `iso` for payloads only. Pass the user's locale (`locale: i18n.locale.value`):
+  without it you get Dutch. German gets `DD.MM.YYYY`; English keeps the `DD-MM-YYYY` numeric form for
+  `short` and `shortDateTime`. `formatDateRange(start, end, { preset, locale })` prints a range with the
+  year once when both ends share it (`6–20 Aug 2025`).
+- **Numbers:** `new Intl.NumberFormat(i18n.locale.value).format(n)`; file sizes with `formatBytes`.
 
 - Get `t` from the app context (`injectContext().i18n`). `useAntI18n(comms)` keeps the locale in step
   with the user's language in ANT-OS.
@@ -154,7 +201,8 @@ Vuetify component is lighter. Check `pnpm build` output after adding the first i
 - Don't build a toolbar, search box or toast inside the app.
 - Don't write hex colours or inline `style`, and don't override Vuetify colours per component.
 - Don't use `:theme="colorMode"` directly, since it can be `'auto'`.
-- Don't use `BaseAntInput` or `BaseAntDatePicker` in new forms.
+- Don't use `BaseAntInput` or `BaseAntDatePicker` in new forms, or any export marked `@deprecated`.
+- Don't empty a list or a dialog while it reloads or closes.
 - Don't ship a control without an accessible name, or a string without a translation.
 
 ## See also

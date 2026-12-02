@@ -38,9 +38,10 @@
   for a folder. The response has `data`, `file` (the current folder), `breadcrumbs` and `meta`, so paginate with
   `per_page` and `page`.
 - Apply the OS label filter only when `context.selectedLabels.resources` includes `'dms_files'`.
-- **`DmsFilePicker` from the component library still uploads from your app's frame**, so its upload is
-  blocked under `/developer/<port>` and on self-hosted origins. Until it is switched to OS uploads, use
-  `comms.uploadDmsFiles` for anything users upload.
+- **Don't use `DmsFilePicker`.** It is deprecated in `@antcde/component-library` (moved to a private
+  package, removed in the next minor) and uploads from your app's frame, which storage CORS blocks under
+  `/developer/<port>` and on self-hosted origins. Build the picker UI yourself and upload with
+  `comms.uploadDmsFiles`.
 - Upload with `comms.uploadDmsFiles(files, { scope, folderToken, duplicateAction, onProgress })`
   (see [Uploading files](#uploading-files-commsuploaddmsfiles)). If names may clash, call
   `checkDuplicateNames` first and pass the user's choice as `duplicateAction`.
@@ -136,15 +137,20 @@ comms.uploadDmsFiles(files: File[], options: {
 It only rejects when nothing could start at all: no project or license in context, or the project
 is read-only.
 
+**Plan limits.** When the license's plan has no storage left for a file, that file's result (and its
+progress event) has `status: 'error'` and `reason: 'limit'`; the others carry on. Say which files were
+refused for space rather than showing a generic failure. The OS can show its upgrade dialog for it:
+`signal({ showUpgrade: { quota: 'dms_storage_bytes' } })`.
+
 **Cancel.** `cancel(index)` cancels one file, `cancel()` all of them.
 - A queued file is dropped.
 - A file that is uploading is aborted.
 - A file already being registered completes and is kept, so you never get a stored file that
   doesn't show.
 
-**Requirements.** `@antcde/connect-ts` ≥ 0.4.33 together with `@antcde/vue-utils` ≥ 0.2.28 and
-`@antcde/component-library` ≥ 0.1.31. Bump them together: `vue-utils` pins its own `connect-ts`,
-and an older pin brings back the old client without this method.
+**Requirements.** `@antcde/connect-ts` ≥ 0.4.51 with `@antcde/vue-utils` ≥ 0.2.46 (the plan-limit `reason` below arrived in 0.4.51).
+Bump the three `@antcde/*` packages together: `vue-utils` pins its own `connect-ts`, and an
+older pin brings back the old client without this method.
 
 ### Compatibility
 
