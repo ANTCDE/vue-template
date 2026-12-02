@@ -196,6 +196,28 @@ doc comments explaining edge cases.
 session attached. Use it only for endpoints `connect` lacks, and prefer adding them to
 `connect-ts` over time.
 
+## Third-party services
+
+Calls to your own ANT data go through `connect` and the OS. A call to another service (a weather API, a
+geocoder) is your own request, and a sandboxed app ([sandbox.md](sandbox.md)) sends it with `Origin: null` and no
+`Referer`, which services that check the origin or lock a key to a website refuse.
+
+Use `comms.externalFetch`: it has `fetch`'s signature, and when the app is sandboxed the OS makes the call, so
+the service sees the ANT-OS origin. Outside the sandbox it is the frame's own `fetch`. Declare the host in
+`external_hosts` ([app-manifest.md](app-manifest.md#browser-permissions-and-external-hosts)).
+
+```ts
+const { comms } = injectContext()
+const response = await comms.externalFetch('https://api.example.com/v1/forecast?city=Utrecht')
+const forecast = await response.json()
+
+// axios
+const weather = axios.create({ adapter: 'fetch', env: { fetch: comms.externalFetch } })
+```
+
+Only `https`, only declared hosts (exact match), never an ANT host, never with cookies, no redirects, at most
+25 MB per response and 30 seconds per call. Needs the SDK release after connect-ts 0.4.51.
+
 ## Apps hosted outside the OS proxy
 
 An app served from your own domain, or one that talks to ANT from a server, can authenticate

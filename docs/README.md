@@ -11,6 +11,7 @@ Start with [concepts.md](concepts.md) if ANT is new to you. AI assistants start 
 - [calling-the-api.md](calling-the-api.md): `connect`, `useApi`, errors, pagination, service map
 - [signals-and-realtime.md](signals-and-realtime.md): asking the OS, live updates, topics, channels
 - [app-manifest.md](app-manifest.md): `app-config.json` reference: tables, roles and row access, types, presets
+- [sandbox.md](sandbox.md): what changes when ANT runs the app sandboxed, and what to use instead
 
 **Capabilities**
 
@@ -24,6 +25,7 @@ Start with [concepts.md](concepts.md) if ANT is new to you. AI assistants start 
 - [capabilities/labels-sbs.md](capabilities/labels-sbs.md): labels and SBS codes
 - [capabilities/feature-flags.md](capabilities/feature-flags.md): environment feature flags
 - [capabilities/types-and-templates.md](capabilities/types-and-templates.md): custom types and project templates
+- [capabilities/media-capture.md](capabilities/media-capture.md): photos, video and audio through ANT-OS
 
 **Building and shipping**
 

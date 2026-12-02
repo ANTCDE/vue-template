@@ -184,6 +184,26 @@ const tab = ref(appState.value || 'overview')
 watch(tab, value => appState.value = value)
 ```
 
+## Preferences that survive a reload
+
+For a choice the user expects to stick (the last tab, hidden columns, a colour mode in a chart), use
+`useAppStorage` from `@antcde/vue-utils`. It returns a `Ref` like VueUse's `useLocalStorage`, and is exactly that
+when the app has an origin of its own. When the app runs sandboxed ([sandbox.md](sandbox.md)), where
+`localStorage` is gone on reload, ANT-OS keeps the value for the app, per user.
+
+```ts
+const { comms } = injectContext()
+const view = useAppStorage<'list' | 'board'>(comms, 'my-app.view', 'list')
+```
+
+- Keys are per app: pick any name, prefixing with the app's name keeps them readable.
+- Small values only: 64 KB per value, 1 MB per app and user. Real data belongs in the app's tables.
+- A sandboxed value loads once, shortly after start: it begins at the default and updates when it arrives.
+- `appState` (above) is for state that belongs in the URL and a shared link; `useAppStorage` is for preferences.
+
+Needs the SDK release after vue-utils 0.2.46. The lower-level `comms.storage.load()` / `.set(key, value)` is
+there for code outside Vue.
+
 ## Language and theme
 
 - **Language:** `useAntI18n(comms)` sets vue-i18n's locale from `context.user.language`,
