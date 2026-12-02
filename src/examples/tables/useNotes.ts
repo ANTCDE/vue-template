@@ -1,6 +1,5 @@
 import type { TablePermissions } from '@antcde/connect-ts'
 import { useApi } from '@antcde/vue-utils'
-import { computed, ref, shallowRef, watch } from 'vue'
 import { manifest } from '@/manifest'
 import { injectContext } from '@/plugins/context'
 import { useGlobalStore } from '@/stores/app.store'

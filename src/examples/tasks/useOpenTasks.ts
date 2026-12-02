@@ -1,8 +1,6 @@
 import type { Task, TaskStatus } from '@antcde/connect-ts'
 import { buildTaskQuery } from '@antcde/connect-ts'
 import { useApi } from '@antcde/vue-utils'
-import { useDebounceFn } from '@vueuse/core'
-import { onScopeDispose, shallowRef, watch } from 'vue'
 import { injectContext } from '@/plugins/context'
 import { useGlobalStore } from '@/stores/app.store'
 

@@ -1,7 +1,5 @@
 import type { TriggerableType } from '@antcde/connect-ts'
 import { usePermissions } from '@antcde/vue-utils'
-import { createGlobalState } from '@vueuse/core'
-import { computed } from 'vue'
 import { injectContext } from '@/plugins/context'
 
 /**

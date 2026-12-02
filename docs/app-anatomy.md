@@ -78,7 +78,7 @@ const { connect, context, signal, notifications, toolbar, notepad } = comms
 1. **In this template:** add `src/examples/<name>/` with a composable for data and a component for
    UI, and register it in `src/examples/index.ts` (that list is what `App.vue` renders as tabs).
    **In a real app:** replace the tab list in `App.vue` with your own layout or router, and put
-   features in `src/components/<Feature>/` plus `src/composables/`.
+   features in `src/components/<Feature>/` (see [Growing past the examples](#growing-past-the-examples)).
 2. Read context from `useGlobalStore()` / `comms.context`. Don't fetch the user, license
    or project.
 3. Call the API with `useApi(connect.<service>.<method>, initial)`. See
@@ -90,6 +90,36 @@ const { connect, context, signal, notifications, toolbar, notepad } = comms
 When you start a real app, delete the `src/examples/` folders you don't need and their
 entries in `src/examples/index.ts`. Delete the `TEMPLATE_NOTES` table and the
 `template-note-selected` topic from `app-config.json` if you don't use them.
+
+## Growing past the examples
+
+The examples keep one composable and one component per folder. A real app has several screens; the
+ANT apps all lay out `src/` the same way:
+
+```
+src/
+  App.vue                    Thin: theme, the top-level tabs or router, setup and empty states
+  types.ts                   Shared types (or types/<area>.ts once there are many)
+  components/
+    <Feature>/               One folder per screen or feature, PascalCase
+      index.vue              The entry: layout and composition, little logic of its own
+      _Toolbar.vue           Private parts of this feature: `_` prefix, imported by index.vue only
+      _Row.vue
+      EditDialog.vue         A part the feature exposes (opened from elsewhere): no prefix
+      useFeatureFilters.ts   Composables that only this feature uses live next to it
+    shared/                  Components used by several features
+  composables/               Composables shared across features (data access with useApi)
+  stores/                    App-wide state: app.store.ts (context), plus one store per domain
+  utils/                     Pure functions: formatting, mapping, calculations. No refs, no API calls
+```
+
+- **Name by role.** `use<Thing>.ts` for a composable, `<thing>.store.ts` for a store, `index.vue` for a
+  folder's entry.
+- **Move a composable up only when a second feature needs it.** Until then it sits in the feature folder.
+- **Keep a file under 250 lines.** At 200, plan a split: sections into `_Sub.vue` components (props in,
+  events out), state and side effects into composables, pure logic into `utils/`.
+- **`utils/` stays pure.** A formatter is a function, not a `useFormatters()` composable; composables are
+  for reactive state and side effects.
 
 ## What the factories give you
 
@@ -103,9 +133,10 @@ entries in `src/examples/index.ts`. Delete the `TEMPLATE_NOTES` table and the
 All of them accept overrides, which are deep-merged. Leave `base` as the Vite factory sets it.
 
 **Auto-imports** cover only `vue`, `@vueuse/core`, `@vueuse/math`, Vuetify's `useDisplay`, and
-the exports of `src/composables`, `src/stores` and `src/plugins`. Everything else (vue-router,
-vue-i18n, `@antcde/*`) needs an explicit import. The template imports explicitly everywhere,
-which is clearer for readers and for AI assistants.
+the exports of `src/composables`, `src/stores` and `src/plugins`. Use `ref`, `computed`, `watch` and
+VueUse without importing them. Import types, your own modules (`@/composables/useNotes`, even though it
+is auto-imported, so a reader can see where it lives) and everything else (vue-router, vue-i18n,
+`@antcde/*`) explicitly. See [ui-and-design.md](ui-and-design.md#what-the-vite-factory-gives-you).
 
 **Components** in `src/components/**/*.vue` are registered automatically. Files and folders
 whose name starts with `_` are skipped: use that for private sub-components and import them

@@ -1,5 +1,4 @@
 import type { Component } from 'vue'
-import { defineAsyncComponent } from 'vue'
 
 export interface ExampleTab {
   id: string
