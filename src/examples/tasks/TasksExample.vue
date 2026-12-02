@@ -17,7 +17,9 @@ function open(task: Task) {
 
 // A task with subtasks is a workflow; the OS flow window shows and edits it.
 function openFlow(task: Task) {
-  signal({ openFlow: { taskId: task.id, title: task.title } })
+  signal({
+    openFlow: { taskId: task.id, title: task.title },
+  })
 }
 </script>
 

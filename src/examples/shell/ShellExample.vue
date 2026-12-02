@@ -12,13 +12,38 @@ const { context, toolbar, notifications, notepad, appState, signal } = comms
 const { projectReadOnly, permissions } = useGlobalStore()
 
 const contextRows = computed(() => [
-  { label: t('examples.shell.user'), value: context.value.user?.name ?? '—' },
-  { label: t('examples.shell.license'), value: context.value.license?.name ?? '—' },
-  { label: t('examples.shell.project'), value: context.value.project?.name ?? '—' },
-  { label: t('examples.shell.selectedTask'), value: context.value.selectedTask?.title ?? '—' },
-  { label: t('examples.shell.sbs'), value: context.value.sbs?.code ?? '—' },
-  { label: t('examples.shell.readOnly'), value: projectReadOnly.value ? t('common.yes') : t('common.no') },
-  { label: t('examples.shell.licenseAdmin'), value: permissions.isLicenseAdmin.value ? t('common.yes') : t('common.no') },
+  {
+    label: t('examples.shell.user'),
+    value: context.value.user?.name ?? '—',
+  },
+  {
+    label: t('examples.shell.license'),
+    value: context.value.license?.name ?? '—',
+  },
+  {
+    label: t('examples.shell.project'),
+    value: context.value.project?.name ?? '—',
+  },
+  {
+    label: t('examples.shell.selectedTask'),
+    value: context.value.selectedTask?.title ?? '—',
+  },
+  {
+    label: t('examples.shell.sbs'),
+    value: context.value.sbs?.code ?? '—',
+  },
+  {
+    label: t('examples.shell.readOnly'),
+    value: projectReadOnly.value
+      ? t('common.yes')
+      : t('common.no'),
+  },
+  {
+    label: t('examples.shell.licenseAdmin'),
+    value: permissions.isLicenseAdmin.value
+      ? t('common.yes')
+      : t('common.no'),
+  },
 ])
 
 // The toolbar fields are writable refs; setting them updates the OS title bar.
@@ -26,7 +51,11 @@ onMounted(() => {
   toolbar.title.value = t('app.title')
   toolbar.searchEnabled.value = true
   toolbar.menu.value = [
-    { icon: 'mdi-information-outline', title: t('examples.shell.menuAbout'), onClick: () => notifications.info(t('examples.shell.aboutMessage')) },
+    {
+      icon: 'mdi-information-outline',
+      title: t('examples.shell.menuAbout'),
+      onClick: () => notifications.info(t('examples.shell.aboutMessage')),
+    },
   ]
 })
 

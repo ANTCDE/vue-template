@@ -29,5 +29,12 @@ export const useGlobalStore = createGlobalState(() => {
 
   const permissions = usePermissions(context)
 
-  return { userId, licenseId, projectId, projectReadOnly, scope, permissions }
+  return {
+    userId,
+    licenseId,
+    projectId,
+    projectReadOnly,
+    scope,
+    permissions,
+  }
 })

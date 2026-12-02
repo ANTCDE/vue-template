@@ -12,7 +12,9 @@ const { scope } = useGlobalStore()
 const { triggers, isLoading, running, result, failure, run } = useTriggerRunner()
 
 const selected = ref<Trigger | null>(null)
-const resultText = computed(() => result.value === null ? '' : JSON.stringify(result.value, null, 2))
+const resultText = computed(() => result.value === null
+  ? ''
+  : JSON.stringify(result.value, null, 2))
 </script>
 
 <template>

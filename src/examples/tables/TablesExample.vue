@@ -25,10 +25,16 @@ async function submit() {
 // Read it once from initialRouteQuery (signals sent before the handshake are lost),
 // then mirror every change back to the OS URL with a `route` signal.
 const selectedId = ref<string | null>(context.value.initialRouteQuery?.noteId ?? null)
-watch(selectedId, noteId => signal({ route: { query: { noteId } } }))
+watch(selectedId, noteId => signal({
+  route: {
+    query: { noteId },
+  },
+}))
 
 function select(note: Note) {
-  selectedId.value = selectedId.value === note.id ? null : note.id
+  selectedId.value = selectedId.value === note.id
+    ? null
+    : note.id
 }
 </script>
 

@@ -21,7 +21,11 @@ export function useOpenTasks() {
     const query = buildTaskQuery({
       filters: {
         status: { $eq: 'open' },
-        ...(projectId.value ? { project: { $eq: projectId.value } } : {}),
+        ...(projectId.value
+          ? {
+              project: { $eq: projectId.value },
+            }
+          : {}),
       },
       // canUpdate: whether this user may change the task, so the UI can disable what would fail.
       include: 'taskProject,assignedTo,canUpdate',
@@ -42,7 +46,9 @@ export function useOpenTasks() {
     const saved = await saveApi.execute({ id: task.id, status })
     if (saveApi.error.value || !saved)
       return
-    signal({ task: { id: task.id, action: 'updated', data: saved } })
+    signal({
+      task: { id: task.id, action: 'updated', data: saved },
+    })
     await load()
   }
 
@@ -54,5 +60,10 @@ export function useOpenTasks() {
 
   watch([licenseId, projectId], () => void load(), { immediate: true })
 
-  return { tasks, isLoading: listApi.isLoading, setStatus, reload: load }
+  return {
+    tasks,
+    isLoading: listApi.isLoading,
+    setStatus,
+    reload: load,
+  }
 }
