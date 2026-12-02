@@ -51,7 +51,9 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
     `text-muted`, `border-ant`, …); no hex colours, no inline styles. Every control has an
     accessible name (`aria-label` on icon buttons). `autocomplete="off"` +
     `aria-autocomplete="none"` on selects and autocompletes. All text goes through `t()`, and
-    `en.json`, `nl.json` and `de.json` are updated together.
+    `en.json`, `nl.json` and `de.json` are updated together. Follow the behaviour rules in
+    [docs/ui-and-design.md](docs/ui-and-design.md#behaviour-rules): busy buttons, keep content on screen
+    while reloading, reset dialogs as they open, 250 lines per component.
 12. **Keep the platform files.** `src/main.ts`, `src/plugins/context.ts` (the name `'appContext'`),
     `src/plugins/vuetify.ts` and the `createAnt*` factory configs stay as they are. When you
     **release** a build to the App Store (not for every change), bump `package.json` and
@@ -63,11 +65,12 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
 | --- | --- |
 | Understand ANT, the hierarchy, the app lifecycle | [docs/concepts.md](docs/concepts.md) |
 | Know what each template file does, add a feature, run in the OS | [docs/app-anatomy.md](docs/app-anatomy.md) |
+| Lay out a real app (feature folders, composables, stores, utils) | [docs/app-anatomy.md](docs/app-anatomy.md#growing-past-the-examples) |
 | Use context, toolbar, notifications, notepad, URL/deep links, theme, i18n | [docs/shell-integration.md](docs/shell-integration.md) |
 | Make the app work on phones (the phone shell, `useHostDevice`) | [docs/shell-integration.md](docs/shell-integration.md#devices-and-the-phone-shell) |
 | Call the API, handle errors and pagination, find the right `connect.*` namespace | [docs/calling-the-api.md](docs/calling-the-api.md) |
 | React to changes live, talk to other apps, ask the OS to do something | [docs/signals-and-realtime.md](docs/signals-and-realtime.md) |
-| Declare tables, topics or deep-link params in `app-config.json` | [docs/app-manifest.md](docs/app-manifest.md) |
+| Declare tables, roles, types, presets, topics or deep-link params in `app-config.json` | [docs/app-manifest.md](docs/app-manifest.md) |
 | Store and query structured data | [docs/capabilities/tables.md](docs/capabilities/tables.md) |
 | List, upload, preview or download files | [docs/capabilities/files-dms.md](docs/capabilities/files-dms.md) |
 | Read, create or update tasks and workflows | [docs/capabilities/tasks-and-workflows.md](docs/capabilities/tasks-and-workflows.md) |
@@ -80,7 +83,7 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
 | Use custom task/project types or project templates | [docs/capabilities/types-and-templates.md](docs/capabilities/types-and-templates.md) |
 | Build UI: tokens, shared components, accessibility | [docs/ui-and-design.md](docs/ui-and-design.md) |
 | Write tests | [docs/testing.md](docs/testing.md) |
-| Build, version and publish; declare supported devices; host the app yourself | [docs/publishing.md](docs/publishing.md) |
+| Build, version, write the changelog and publish; declare supported devices; host the app yourself | [docs/publishing.md](docs/publishing.md) |
 | See how capabilities combine in a real-world feature | [docs/scenarios.md](docs/scenarios.md) |
 | Debug odd behaviour / review before shipping | [docs/pitfalls.md](docs/pitfalls.md) |
 
