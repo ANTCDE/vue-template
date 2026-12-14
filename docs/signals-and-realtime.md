@@ -12,7 +12,7 @@
 
 - Keep the stop function of every `receive()` / `.with().receive()` and call it in `onScopeDispose`.
 - Subscribe once per **collection** (`userProjectTask`, `projectTask`), never once per row.
-- Re-create project- or license-bound subscriptions when that context changes; they are bound at
+- Re-create project- or workspace-bound subscriptions when that context changes; they are bound at
   subscribe time. Exception: `userProjectTask` follows the user, not the project, so it stays.
 - Debounce reloads, and make handlers idempotent: one change can arrive several times.
 - After your own write, broadcast it (`signal({ task: { id, action, data } })`) so other apps
@@ -99,7 +99,7 @@ unsubscribe function. Always call it.
 | `connection: { state, since }` | The realtime connection changed (`connected` / `connecting` / `unavailable`). Also sent once when you subscribe |
 | `importProgress` | Progress of an asynchronous record import (pushed automatically) |
 | `jobProgress` | Progress of a long-running background job, with a `job_type` (pushed automatically) |
-| `limitChange` | A license limit changed (from a subscribed limits channel) |
+| `limitChange` | A workspace limit changed (from a subscribed limits channel) |
 | `dmsFile`, `dmsFileBatch` | Documents changed, by anyone (pushed automatically). See [capabilities/files-dms.md](capabilities/files-dms.md) |
 | `topic` | A message on a topic. See below |
 | change keys (`task`, `project`, …) and `resource` | Another app or the server changed a resource |
@@ -142,7 +142,7 @@ Choosing the type:
 - **Avoid one subscription per entity.** `.with('task', id)` for each row in a list opens one
   authorised channel per row. Subscribe to the collection and filter in the handler.
 - **App-defined types:** `.with('inspection')` receives `resource.inspection.<action>` events
-  on the project/license resources channel. These are your own events, published by your
+  on the project/workspace resources channel. These are your own events, published by your
   backend logic or by other apps via `signal({ resource: { inspection: { id, action } } })`.
 
 The channel is resolved **once**, when you subscribe. If the user switches project,
@@ -222,14 +222,14 @@ onScopeDispose(() => {
 })
 ```
 
-Limits channels exist per license, project and table (`App.License.{id}.Limits`,
+Limits channels exist per workspace, project and table (`App.License.{id}.Limits`,
 `App.Project.{id}.Limits`, `App.Table.{id}.Limits`). Channel names must match exactly. A
 misspelt channel authorises fine and then receives nothing, forever.
 
 ## Hygiene checklist
 
 - [ ] Every `receive` / `.with()` unsubscribe is called in `onScopeDispose` / `onUnmounted`.
-- [ ] Subscriptions keyed on project/license are re-created when the context changes.
+- [ ] Subscriptions keyed on project/workspace are re-created when the context changes.
 - [ ] Bursts are debounced (`useDebounceFn(load, 300)`). One user action can produce many events.
 - [ ] Handlers are idempotent. The same event can arrive more than once (it is fanned out to
       every app in the tab), so dedupe by id or just refetch.

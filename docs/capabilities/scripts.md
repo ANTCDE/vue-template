@@ -1,6 +1,6 @@
 # Scripts
 
-> **TL;DR** Scripts are Python programs owned by a license and run on ANT's script engine, not in
+> **TL;DR** Scripts are Python programs owned by a workspace and run on ANT's script engine, not in
 > the browser. You write and version them in the **Scripts IDE** app in ANT-OS, publish a version
 > to a project, and run them through a trigger or a task.
 > **Use when** you need logic that runs on the server: reshaping third-party data, bulk updates,
@@ -8,7 +8,7 @@
 
 ## Concepts
 
-- **Ownership.** A script belongs to a license (`scripts.create({ license, name })`).
+- **Ownership.** A script belongs to a workspace (`scripts.create({ license, name })`).
 - **Genesis.** The editable working copy. In `ScriptItem` it is the item with
   `is_genesis: true`.
 - **Version.** A frozen snapshot of the genesis content. Create one with
@@ -61,7 +61,7 @@ const result = await dispatch(() => dispatchApi.execute(scope.type, scope.id, sc
 
 | Call | Purpose |
 |---|---|
-| `scripts.getAll(licenseId)` | List the license's scripts |
+| `scripts.getAll(licenseId)` | List the workspace's scripts |
 | `scripts.get(scriptId)` | One script, with `content` and `versions` |
 | `scripts.create({ license, name })` | New script (genesis) |
 | `scripts.update(scriptId, { name?, content?, version? })` | Edit content or freeze a version |

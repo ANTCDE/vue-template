@@ -1,6 +1,6 @@
 # Files (DMS)
 
-> **TL;DR** Files and folders live in the document management system (DMS), in a project or at license level.
+> **TL;DR** Files and folders live in the document management system (DMS), in a project or at workspace level.
 > Every item is addressed by its **token**. Upload with `comms.uploadDmsFiles` (the OS does the transfer), and
 > preview by handing the token to the OS with the `openFilePreview` signal. Never stream file bytes through `connect`.
 > **Use when** your app shows, uploads, attaches or organises documents, photos or drawings.
@@ -11,7 +11,7 @@
   - Folders have `is_folder: true`.
   - External links (SharePoint and similar) have `source_type !== 'ant'` and a `source_url`.
   - Each item carries `token`, `name`, `extension`, `size`, `owner`, `labels` and `permissions`.
-- **Two scopes, twin methods.** Every project method has a license counterpart with `License` in its name:
+- **Two scopes, twin methods.** Every project method has a workspace counterpart with `License` in its name:
   - `getProjectFiles` ↔ `getLicenseFiles`
   - `getUploadUrls` ↔ `getLicenseUploadUrls`
   - `uploadFilesFinish` ↔ `uploadLicenseFilesFinish`
@@ -20,7 +20,7 @@
   Choose the pair once, based on whether a project is selected.
 - **Permissions.**
   - Every file has `permissions['dms.read' | 'dms.upload' | 'dms.delete' | 'dms.configure']`.
-  - At the root there is no item to read permissions from. Upload is allowed for project or license
+  - At the root there is no item to read permissions from. Upload is allowed for project or workspace
     admins (`usePermissions(context).isProjectAdmin`), or with the `dms.upload` grant in
     `context.project.user_permissions`. At workspace level it's `isWorkspaceAdmin` or
     `context.workspace.user_permissions['dms.license.upload']`. **Don't check `user_permissions`
@@ -128,15 +128,15 @@ comms.uploadDmsFiles(files: File[], options: {
 - It registers each file with DMS. The `DmsFile` arrives in its `done` progress event and in the result.
 
 **What it decides for you.**
-- The project or license id is taken from the app's current OS context; you only say `scope`.
+- The project or workspace id is taken from the app's current OS context; you only say `scope`.
 - An archived project is refused: `done` rejects.
 - Closing the app's pane aborts uploads still in flight. Files that already finished stay.
 
 **Results, not exceptions.** `done` resolves with one result per input file, even when some fail.
-It only rejects when nothing could start at all: no project or license in context, or the project
+It only rejects when nothing could start at all: no project or workspace in context, or the project
 is read-only.
 
-**Plan limits.** When the license's plan has no storage left for a file, that file's result (and its
+**Plan limits.** When the workspace's plan has no storage left for a file, that file's result (and its
 progress event) has `status: 'error'` and `reason: 'limit'`; the others carry on. Say which files were
 refused for space rather than showing a generic failure. The OS can show its upgrade dialog for it:
 `signal({ showUpgrade: { quota: 'dms_storage_bytes' } })`.
@@ -187,7 +187,7 @@ yourself, these facts apply:
 ## Versions (`dmsVersions`)
 
 Where a folder keeps history, replacing a file makes a new version instead of overwriting it. This sits
-behind the `dms_versioning` feature flag (`useFeature`, [feature-flags.md](feature-flags.md)), and the OS
+behind the `dms_versioning` feature flag, on in production since ANT 26.8.0 (`useFeature`, [feature-flags.md](feature-flags.md)), and the OS
 must be recent enough to serve `connect.dmsVersions`.
 
 - **Upload a new version:** `comms.uploadDmsFiles([file], { scope, targetFileToken: file.token, versionNote })`.

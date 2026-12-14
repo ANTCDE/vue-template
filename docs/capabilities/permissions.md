@@ -1,6 +1,6 @@
 # Permissions
 
-> **TL;DR** Users get permissions per license and per project through roles. The OS sends them to
+> **TL;DR** Users get permissions per workspace and per project through roles. The OS sends them to
 > your app in `comms.context`. Check them with `usePermissions(context)` to show or hide UI. The
 > API enforces them regardless.
 > **Use when** a button, a screen or a write action should only appear for users who may use it.
@@ -31,14 +31,14 @@
   server applies it to every query, so your code queries as usual. An app declares the roles and rules in
   `app-config.json` (`roles`, `tables[].access`, `tables[].row_security`; see
   [../app-manifest.md](../app-manifest.md#roles-and-row-access)). It needs the environment's
-  `row_security` feature.
+  `row_security` feature, which is on in production.
 - **Archived projects.** `context.value.projectReadOnly` is `true` when the selected project is
   archived. The API refuses every write there, whatever the user's permissions.
 
 ## Rules
 
 - Read permissions from `comms.context`. Don't fetch them yourself; the OS keeps them up to date
-  when the user switches license or project.
+  when the user switches workspace or project.
 - Treat checks in the UI as UX only. The API enforces every permission, so the only purpose of
   gating is that users never see a button that will fail.
 - Hide or disable write actions when `projectReadOnly` is true, before the user meets a refusal.
@@ -47,7 +47,7 @@
   row's `_can_update` / `_can_delete` as well.
 - For **file** actions, use each file's own `permissions` as they are. The server already computed
   them, admin rights included. For a folder, rename and move depend on its parent's permissions.
-- Fail closed. With no license or project selected, `usePermissions` returns `false`, and your UI
+- Fail closed. With no workspace or project selected, `usePermissions` returns `false`, and your UI
   should treat that as "not allowed".
 
 ## Canonical pattern
@@ -82,7 +82,7 @@ const canConfigureTriggers = computed(() =>
 
 ## Permission names (typed in the published SDK)
 
-| License (`LicensePermission`) | Project (`ProjectPermission`) |
+| Workspace (`LicensePermission`) | Project (`ProjectPermission`) |
 |---|---|
 | `projects.create`, `projects.update`, `projects.delete` | `tasks.read`, `tasks.configure` |
 | `triggers.read`, `triggers.configure` | `triggers.read`, `triggers.configure` |
@@ -96,7 +96,7 @@ The maps are also typed `Record<string, boolean>`, so other permission names the
 be checked too, e.g. `dms.read`, `dms.upload`, `dms.delete` and `dms.configure` on a project. An
 unknown name returns `false`.
 
-Prefer permissions over role names: a license can rename its roles, but permission names are
+Prefer permissions over role names: a workspace can rename its roles, but permission names are
 stable.
 
 ## Managing access (rarely needed)
@@ -106,7 +106,7 @@ app really has to manage access:
 
 | Call | Purpose |
 |---|---|
-| `rbacRoles.fetchRoles(resourceType, resourceId)` | Roles of a license or project |
+| `rbacRoles.fetchRoles(resourceType, resourceId)` | Roles of a workspace or project |
 | `rbacRoles.createRole` / `updateRole` / `deleteRole` | Manage roles |
 | `rbacRoles.givePermission` / `revokePermission` | Change a role's permissions, one at a time |
 | `rbacRoles.addUserRole` / `removeUserRole` | Assign users to roles, one at a time |
@@ -119,7 +119,7 @@ app really has to manage access:
 
 - Don't use permission checks as security. A hidden button is not an authorization layer.
 - Don't call `hasProjectPermission` alone where project admins should also pass.
-- Don't cache permissions across a license or project switch. Derive them with `computed` from the
+- Don't cache permissions across a workspace or project switch. Derive them with `computed` from the
   context, as `usePermissions` does.
 
 ## See also

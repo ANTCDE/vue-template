@@ -149,7 +149,7 @@ notepad show the same entity, broadcast the change (for tasks:
 | Archived project write | Refused by the API | Prevent it: disable writes when `context.projectReadOnly` |
 | Network failure outside `connect` (e.g. a storage PUT) | Your own exception | Show your own `notifications.error` |
 | A permission you don't have | Refused by the API | Gate the UI with `usePermissions`. See [capabilities/permissions.md](capabilities/permissions.md) |
-| A write the license's plan doesn't allow (a sixth project on a small plan, storage full) | `api.error.value` with `name === 'LicenseLimitError'`; the OS has already shown its upgrade dialog or a toast | Tell it apart from "no permission" with `isLimitRefusal(error)` from `@antcde/connect-ts`. Don't show a second message |
+| A write the workspace's plan doesn't allow (a sixth project on a small plan, storage full) | `api.error.value` with `name === 'LicenseLimitError'`; the OS has already shown its upgrade dialog or a toast | Tell it apart from "no permission" with `isLimitRefusal(error)` from `@antcde/connect-ts`. Don't show a second message |
 
 ## Pagination: three conventions
 
@@ -180,7 +180,7 @@ on test data and fails on real projects.
 | `labels`, `sbs` | Labels; SBS codes | [labels-sbs.md](capabilities/labels-sbs.md) |
 | `resourceTypes`, `propagations` | Custom types; project templates | [types-and-templates.md](capabilities/types-and-templates.md) |
 | `rbacRoles`, `rbacPermissions`, `tableAccess` | Roles and permissions; row security and record grants | [permissions.md](capabilities/permissions.md) |
-| `projects`, `projectUsers`, `licenses`, `users` | Projects, members, licenses, users | — |
+| `projects`, `projectUsers`, `licenses`, `users` | Projects, members, workspaces, users | — |
 | `notifications` | Notification rules and subscriptions (not toasts; for those use `comms.notifications`) | — |
 | `apps` | App Store data | [publishing.md](publishing.md) |
 | `tokens` | The user's personal API tokens | — |
@@ -233,7 +233,7 @@ const comms = useCommsClient(connect) // still embedded in the OS: calls now go 
 - Get `token` through an OAuth application ("Sign in with ANT") or a personal API token.
   See [capabilities/vault.md](capabilities/vault.md#oauth-applications-sign-in-with-ant) and
   [publishing.md](publishing.md).
-- With your own client the OS no longer adds context for you. Pass license and project ids
+- With your own client the OS no longer adds context for you. Pass workspace and project ids
   explicitly where a method asks for them, and handle token expiry and errors yourself.
   The OS toast and the error stripping no longer apply.
 - Calls now leave **your** origin, so the environment's API must allow it by CORS. The allowlist

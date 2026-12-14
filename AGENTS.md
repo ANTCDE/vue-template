@@ -35,7 +35,7 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
    snackbar.
 6. **Watch the context.** The iframe is not reloaded when the user switches project or
    workspace. `watch(projectId, …, { immediate: true })`: reset state and cached ids, then
-   reload. Respect `readOnly` (an archived project or a read-only support session).
+   reload. Respect `readOnly` (an archived project, or a read-only support session once live support is on).
 7. **Drive the OS chrome, don't rebuild it.** Title, search and menu go through
    `comms.toolbar`. Task details open with `comms.notepad.showTask`. Navigation, split screen,
    file preview and workflows go through `comms.signal(...)`.

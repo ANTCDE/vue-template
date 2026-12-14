@@ -1,7 +1,7 @@
 # The app manifest: `app-config.json`
 
 > **TL;DR** `app-config.json` tells ANT-OS and the App Store which build this is (`version`,
-> `tagline`), what the app needs in every license or project it is installed in (`tables`, `roles`,
+> `tagline`), what the app needs in every workspace or project it is installed in (`tables`, `roles`,
 > `resource_types`, document folders), what optional starting structure it offers (`presets`), which
 > app-to-app topics it uses (`signals.topics`), and which deep-link parameters and intents it supports
 > (`capabilities`). It is bundled into the build and sent to the OS when the app connects.
@@ -82,7 +82,7 @@ up under "Ignored keys").
 | Key | Meaning |
 | --- | --- |
 | `name` | Table name, unique within the app, and its identity across versions. Use a distinctive uppercase prefix for your app (`ACME_INSPECTIONS`); the name is how you query it |
-| `context` | `project` (default): one table per project the app is activated in. `license`: one license-wide table |
+| `context` | `project` (default): one table per project the app is activated in. `license`: one workspace-wide table |
 | `broadcasts_changes` | `true` sends a live event when rows change, so open screens refresh. Follows your latest version, on or off |
 | `row_security`, `access` | Row-level security and per-role rules. See [Roles and row access](#roles-and-row-access) |
 | `columns` | At least one column |
@@ -104,8 +104,8 @@ up under "Ignored keys").
 | `reference` | Points a `uuid` column at another table's row, or at a user, task, project or role. See [References](#references) | A missing reference is added |
 | `dms_folder` | For a `document` column: the folder its files go to. See [Document folders](#document-folders) | Created when missing |
 
-**What activation does.** Tables are created when a license activates the app in a project
-(project tables) or for the license (license tables). Activating a new version **adds columns but
+**What activation does.** Tables are created when a workspace activates the app in a project
+(project tables) or for the workspace (workspace tables). Activating a new version **adds columns but
 never drops them**. A column you remove from the manifest keeps existing with its data (it is only
 unlocked), so plan renames as "add new, migrate, stop using old". If the project already has a table
 with the declared name, activation **adopts** it: it adds missing columns and updates existing ones as
@@ -143,7 +143,7 @@ reference each other in any order: references are applied once every table exist
 ### Document folders
 
 A `document` column can say where its files go, as a path under the table owner's document root (the
-project for a project table, the license for a license table):
+project for a project table, the workspace for a workspace table):
 
 ```json
 { "name": "photos", "type": "document", "dms_folder": "Inspections/Photos" }
@@ -208,7 +208,7 @@ How row security looks from your code: [capabilities/permissions.md](capabilitie
 
 ## `resource_types`: task and project types
 
-Custom task and project types with their own fields, created in the license:
+Custom task and project types with their own fields, created in the workspace:
 
 ```json
 "resource_types": {
@@ -227,8 +227,8 @@ Custom task and project types with their own fields, created in the license:
 - `task` and/or `project`, each a list of `{ key, label, description?, fields? }`. Keys are slugs.
 - A field is `{ key, label, data_type, is_required?, is_hidden?, options? }`; `data_type` is `string`,
   `int`, `float`, `bool`, `date`, `datetime`, `uuid`, `select` or `json`.
-- Created when the app is installed in the license or any of its projects, if the installing user may
-  configure the license's types; otherwise a license admin adds them with the Store's configuration sync.
+- Created when the app is installed in the workspace or any of its projects, if the installing user may
+  configure the workspace's types; otherwise a workspace admin adds them with the Store's configuration sync.
 - Only adds: a type with the same key is adopted, and nothing is changed or removed.
 
 Using them: [capabilities/types-and-templates.md](capabilities/types-and-templates.md).
@@ -237,9 +237,9 @@ Using them: [capabilities/types-and-templates.md](capabilities/types-and-templat
 
 A preset is optional starting structure your app offers but never forces: labels, document folders,
 roles with their grants, workflow templates, extra tables. A **starter kit** or **bundle** that includes
-your app applies the presets it selects. Where the environment's `install_presets` feature is on, the
-buyer also picks presets on a plain Store install, and a license admin can apply them later from the
-app's Configuration. Either way a preset is applied **once per license**; afterwards it belongs to the
+your app applies the presets it selects. Where the environment's `install_presets` feature is on (not yet in production), the
+buyer also picks presets on a plain Store install, and a workspace admin can apply them later from the
+app's Configuration. Either way a preset is applied **once per workspace**; afterwards it belongs to the
 customer, and updates and reinstalls never apply it again.
 
 ```json

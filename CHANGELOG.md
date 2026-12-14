@@ -3,6 +3,12 @@
 All notable changes to this app are documented here. This file is bundled into
 the built app and shown in the ANT App Store.
 
+### v2.1.1
+
+#### Improvements
+- **What is live in production** — the guides say which platform features are switched on in production today (row-level security, document versions and organisations) and which are not yet (live support, sandboxing, presets on a plain install, bundles).
+- **Workspace wording in the guides** — the guides say workspace wherever they meant one, and keep `license` only where the API, permissions and the app configuration still use it.
+
 ### v2.1.0
 
 #### Features
@@ -13,7 +19,7 @@ the built app and shown in the ANT App Store.
 
 #### Improvements
 - **Workspace wording** — the app says workspace where it said license, like ANT-OS.
-- **Support sessions respected** — writing is disabled while a reseller works in your workspace with read-only access.
+- **Ready for support sessions** — writing will be disabled while a reseller works in your workspace with read-only access, once live support is switched on.
 - **Guides brought up to date with the platform** — server-side totals and counts, row-level security, recurring tasks and linked workflows, plan limits, file versions, the rows that point at a task, the app configuration's roles, types and presets, and the behaviour rules the ANT apps follow.
 - **Current platform libraries** — built on the latest published ANT libraries and tooling.
 

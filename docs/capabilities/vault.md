@@ -7,7 +7,7 @@
 
 ## Concepts
 
-- **Secret.** A named credential owned by a license or a project (`SecretResourceType` is
+- **Secret.** A named credential owned by a workspace or a project (`SecretResourceType` is
   `'licenses' | 'projects'`).
   - **The value is write-only.** You set it on create or update. Reads return only `masked_hint`
     (at most the last 4 characters).
@@ -29,15 +29,15 @@
 - **Egress allowlist.** `allowed_hosts` lists URL prefixes. The secret is only injected into
   requests whose target matches one of them. `null` or an empty list means no restriction.
 - **Expiry.** `expires_at` is optional. An expired secret (`is_expired`) is refused at dispatch.
-- **Scoping.** A project sees its own secrets plus its license's secrets. The license secrets are
+- **Scoping.** A project sees its own secrets plus its workspace's secrets. The workspace secrets are
   marked `is_inherited: true` and are read-only in the project; rotate or delete them at the
-  license.
+  workspace.
 - **Grants.** A secret can be shared with roles, with the ability `'use'` or `'manage'`.
 - **Binding.** A binding attaches a secret to a trigger with a placement:
   - `SecretPlacement` is `'header' | 'bearer' | 'query' | 'body'`.
   - `name` is the header name, query parameter or JSON path.
   - `format` is an optional template, e.g. `Bearer {{value}}`.
-  - A secret can only be bound to triggers in its own scope or its license.
+  - A secret can only be bound to triggers in its own scope or its workspace.
 - **Redaction.** If a third party echoes the credential back in its response, the server scrubs
   it before the response reaches the browser.
 
@@ -129,7 +129,7 @@ the Vault app.
 - **Redirect URIs must match exactly.** Plain `http` is only accepted for `localhost` during
   development; everything else must be `https`.
 - **Request only the scopes you need** (e.g. `profile`, `users:read`).
-- **Audience.** `is_global: false` limits sign-in to users of the owning license.
+- **Audience.** `is_global: false` limits sign-in to users of the owning workspace.
 
 An externally hosted app that already has its own token can also call the API directly; see
 [../calling-the-api.md](../calling-the-api.md).

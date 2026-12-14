@@ -1,6 +1,6 @@
 # Resource types and project templates
 
-> **TL;DR** **Resource types** are per-license schemas that add custom fields to tasks or projects
+> **TL;DR** **Resource types** are per-workspace schemas that add custom fields to tasks or projects
 > (`connect.resourceTypes`). **Project templates** (`connect.propagations`) are bundles of roles, tables, apps,
 > task templates and DMS folders that get stamped onto a project. Applying one is a background job; you follow it
 > through `jobProgress` signals.
@@ -8,12 +8,12 @@
 
 ## Resource types: concepts
 
-- A type belongs to a license and a `modelType`: `'task'` or `'project'`.
+- A type belongs to a workspace and a `modelType`: `'task'` or `'project'`.
 - A type has a `key`, a `label`, and optionally `is_default` and a linked project template (`template_id`).
 - **Fields** have a `key`, a `label` and a `data_type`. The data types are `string`, `int`, `float`, `bool`,
   `date`, `datetime`, `uuid`, `select` (with `options`) and `json`. Fields can also be `is_required` or
   `is_hidden`, and have a `sort_order`.
-- Types are usually defined by a license admin in the OS Types settings. Your app **reads** them, and only
+- Types are usually defined by a workspace admin in the OS Types settings. Your app **reads** them, and only
   creates them if it is itself a configuration tool.
 - On tasks, field values travel inside `task.type` (see
   [tasks-and-workflows.md](tasks-and-workflows.md#canonical-pattern)):
@@ -24,7 +24,7 @@
 
 - Look up types by `key`, not by label. Labels are user-facing and can change.
 - Check that the type your app expects exists. If it doesn't, show a clear message ("ask your admin to add type
-  X"). Types are configured per license and are not created automatically.
+  X"). Types are configured per workspace and are not created automatically.
 - For projects, or any entity outside the task payload, use `getEntityFields` / `setEntityFields`.
 
 ## Resource types: pattern
@@ -52,7 +52,7 @@ const values = await getFieldsApi.execute('project', projectId)
 
 ## Project templates: concepts
 
-- A template belongs to the license (the active license comes from the OS context). It holds ordered **items**,
+- A template belongs to the workspace (the active workspace comes from the OS context). It holds ordered **items**,
   each with a `resource_type`:
   - `role`
   - `table`
@@ -87,7 +87,7 @@ for example deleting a project. Filter on `job_type` and `resource_id`.
 
 | Call | Purpose |
 |---|---|
-| `propagations.listTemplates()` / `getTemplate(id)` | Templates of the active license |
+| `propagations.listTemplates()` / `getTemplate(id)` | Templates of the active workspace |
 | `propagations.createTemplate` / `updateTemplate` / `deleteTemplate` / `setDefaultTemplate` | Manage templates |
 | `propagations.listTemplateItems(id)` / `addTemplateItem` / `updateTemplateItem` / `removeTemplateItem` / `reorderTemplateItems` | Manage items |
 | `propagations.applyTemplateToProject({ project_id, template_id })` | Start a run |

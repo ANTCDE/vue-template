@@ -1,16 +1,35 @@
 {
   "$schema": "node_modules/@antcde/connect-ts/schemas/app-config.schema.json",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "tagline": "Reference app showing how an ANT app uses the platform.",
   "tables": [
     {
       "name": "TEMPLATE_NOTES",
       "context": "project",
       "columns": [
-        { "name": "title", "type": "text", "required": true, "hint": "Short title of the note" },
-        { "name": "body", "type": "text-field" },
-        { "name": "status", "type": "dropdown", "options_value": ["open", "done"], "default_value": "open" },
-        { "name": "due", "type": "date" }
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "hint": "Short title of the note"
+        },
+        {
+          "name": "body",
+          "type": "text-field"
+        },
+        {
+          "name": "status",
+          "type": "dropdown",
+          "options_value": [
+            "open",
+            "done"
+          ],
+          "default_value": "open"
+        },
+        {
+          "name": "due",
+          "type": "date"
+        }
       ]
     }
   ],
@@ -19,13 +38,20 @@
       "template-note-selected": {
         "scope": "project",
         "description": "Published when a user picks a note, so other apps can follow along.",
-        "direction": ["send", "receive"],
+        "direction": [
+          "send",
+          "receive"
+        ],
         "schema": {
           "type": "object",
           "properties": {
-            "message": { "type": "string" }
+            "message": {
+              "type": "string"
+            }
           },
-          "required": ["message"]
+          "required": [
+            "message"
+          ]
         }
       }
     }

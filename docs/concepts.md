@@ -1,7 +1,7 @@
 # How ANT works
 
 > **TL;DR** ANT-OS is a shell that hosts many small apps in iframes. The shell owns the user
-> session, the current license/project/task, the chrome (title bar, notifications, side
+> session, the current workspace/project/task, the chrome (title bar, notifications, side
 > panel) and the realtime connection. Your app reads that context and asks the shell to act.
 > **Use when** you are new to ANT, or you need the mental model behind the other docs.
 
@@ -36,11 +36,11 @@ Everything in ANT lives inside a hierarchy, and the OS tracks the user's current
 A **workspace** is what the API calls a **license**: the UI and the app-facing SDK say workspace
 (`context.workspace`, `scope: 'workspace'`); the API, permission ids and the manifest keep `license`
 (`licenseId` parameters, `license.*` permissions, `"context": "license"`). The `license` names in the SDK
-still work but are deprecated until connect-ts 0.5.0. In copy, a license plan is a **Plan**.
+still work but are deprecated until connect-ts 0.5.0. In copy, a workspace plan is a **Plan**.
 
 | Level | What it is | In `comms.context` |
 | --- | --- | --- |
-| **Workspace** | An organisation's account: users, roles, apps, workspace-wide data | `workspace` |
+| **Workspace** | A customer's account: users, roles, apps, workspace-wide data. An **organisation** can hold several workspaces; apps always work in one | `workspace` |
 | **Project** | A unit of work within a workspace: its own members, files, tables, tasks | `project` (may be `null`) |
 | **Task** | A unit of work in a project or workspace; tasks nest into workflows | `selectedTask`, `notepadTask` |
 | **SBS** | A location/breakdown code inside a project | `sbs` |
@@ -61,18 +61,18 @@ The platform resources an app can use. Each has a doc under [capabilities/](capa
 | Resource | What for | Doc |
 | --- | --- | --- |
 | Dynamic tables | Structured data; an app can declare its own tables | [tables.md](capabilities/tables.md) |
-| DMS (documents) | Files and folders per project or license | [files-dms.md](capabilities/files-dms.md) |
+| DMS (documents) | Files and folders per project or workspace | [files-dms.md](capabilities/files-dms.md) |
 | Tasks & workflows | Work items, templates, flows | [tasks-and-workflows.md](capabilities/tasks-and-workflows.md) |
 | Triggers | Server-side actions started over HTTP or by events | [triggers.md](capabilities/triggers.md) |
 | Vault | Credentials for third-party systems, used by triggers | [vault.md](capabilities/vault.md) |
 | Scripts | Server-side Python, run by triggers or tasks | [scripts.md](capabilities/scripts.md) |
 | Labels & SBS | Cross-cutting tagging and location codes | [labels-sbs.md](capabilities/labels-sbs.md) |
 | Types & templates | Custom fields for tasks/projects; project templates | [types-and-templates.md](capabilities/types-and-templates.md) |
-| Permissions | Roles and permissions at license and project level | [permissions.md](capabilities/permissions.md) |
+| Permissions | Roles and permissions at workspace and project level | [permissions.md](capabilities/permissions.md) |
 
 ## Permissions
 
-- Permissions exist at license level and at project level, as `<resource>.<action>`
+- Permissions exist at workspace level and at project level, as `<resource>.<action>`
   (for example `dms.upload`). Admins at either level bypass the checks for that level.
 - The current user's permissions arrive **with the context**. Check them with
   `usePermissions(comms.context)`; don't fetch them.
@@ -94,9 +94,9 @@ flowchart LR
    local dev server as if it were an installed app. See [app-anatomy.md](app-anatomy.md).
 2. **Build.** `pnpm build` produces `dist/app.zip` containing the app,
    `app-config.json`, `README.md` and `CHANGELOG.md`.
-3. **Publish.** Upload a version to the App Store. You need an ANT license of your own;
-   third parties get their own license to publish apps. See [publishing.md](publishing.md).
-4. **Install and activate.** A license installs the app, then activates it per project.
+3. **Publish.** Upload a version to the App Store. You need an ANT workspace of your own;
+   third parties get their own workspace to publish apps. See [publishing.md](publishing.md).
+4. **Install and activate.** A workspace installs the app, then activates it per project.
    Activation creates the tables declared in `app-config.json`. See [app-manifest.md](app-manifest.md).
 
 ## Where to go next

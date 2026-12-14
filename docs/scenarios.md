@@ -130,7 +130,7 @@ const tickets = await dispatch(() =>
 - Leave out `throwError: true` and a refused dispatch looks like "no tickets".
 - Errors arrive as a message only, so show it as it is. Use `testBindings` (a dry run) to explain
   configuration problems such as `expired` or `egress_disallowed`.
-- Look up the trigger by name in the current scope. Ids differ per license.
+- Look up the trigger by name in the current scope. Ids differ per workspace.
 
 See [capabilities/triggers.md](capabilities/triggers.md),
 [capabilities/vault.md](capabilities/vault.md) and [capabilities/scripts.md](capabilities/scripts.md).

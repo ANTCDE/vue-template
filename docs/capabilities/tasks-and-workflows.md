@@ -1,6 +1,6 @@
 # Tasks and workflows
 
-> **TL;DR** Tasks are queried through the license with `connect.tasks.getV2Tasks(licenseId, buildTaskQuery(…))`.
+> **TL;DR** Tasks are queried through the workspace with `connect.tasks.getV2Tasks(licenseId, buildTaskQuery(…))`.
 > You create and update them with `importTask` (an upsert), then broadcast the change. The OS notepad and the
 > flow window are the task UI, so open them instead of building your own.
 > **Use when** your app lists, creates, plans or reacts to tasks, or works with workflow templates.
@@ -13,14 +13,14 @@
   - Priorities: `low`, `normal`, `high`, `urgent`.
 - **Hierarchy.** Tasks nest through `parent`, `children`, `hasChildren` and `children_count`. A task with
   subtasks and relations between them is a **workflow**.
-- **Project vs license task.** It is the same model. A project task has `task_project` set; a license task has
+- **Project vs workspace task.** It is the same model. A project task has `task_project` set; a workspace task has
   none.
 - **Templates.** Templates are tasks with `is_template: true`.
   - Applying a template **clones** it.
   - The copy remembers where it came from in `template_source_id` and `template_version_id`.
   - Templates are versioned, so instances can be checked for updates and synced.
 - **Typed fields.**
-  - A license can define task **types**: schemas with custom fields (see
+  - A workspace can define task **types**: schemas with custom fields (see
     [types-and-templates.md](types-and-templates.md)).
   - On a task, they appear as `task.type` (`{ key, label, …fieldValues }`) when you request `include: 'type'`.
   - You write them as `type: { key, ...values }`.
@@ -31,7 +31,7 @@
 
 ## Rules
 
-- Always query through the license. Narrow the results with filters such as `project`, `status`, `parent` and
+- Always query through the workspace. Narrow the results with filters such as `project`, `status`, `parent` and
   `is_template`.
 - Always pass `per_page` and `page`. Without them, the endpoint returns **every** task.
   - With them, the response is `{ data, links, meta }`.
@@ -133,7 +133,7 @@ await saveApi.execute({ id: task.id, type: { key: 'inspection', inspector: userI
 
 A task can repeat: its **series** holds the rule, and the server creates the occurrences ahead of time
 as subtasks of the series task. A workflow template can also run on a schedule in a project or at
-license level. The OS has the editor for both; an app mostly reads them.
+workspace level. The OS has the editor for both; an app mostly reads them.
 
 | Call | Purpose |
 |---|---|
