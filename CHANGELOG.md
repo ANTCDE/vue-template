@@ -6,10 +6,15 @@ the built app and shown in the ANT App Store.
 ### v2.1.0
 
 #### Features
+- **The look of the other ANT apps** — tabs for the examples, page headings, sections and tables in the ANT style, in light and dark.
+- **Notes you can search and manage** — search the notes (press `/` to jump to the search box), add one in a dialog, and open a note's actions from its menu or by right-clicking the row. Deleting asks for confirmation first.
 - **Note links follow Back and Forward** — the selected note in the tables example now follows the browser's Back and Forward buttons, and a link to a note opened while the app is running.
+- **Clear loading, empty and error states** — lists keep what they show while they refresh, say when there is nothing yet, and offer to try again when loading failed.
 
 #### Improvements
-- **Guides brought up to date with the platform** — server-side totals and counts, row-level security, recurring tasks and linked workflows, plan limits, the app configuration's roles, types and presets, and the behaviour rules the ANT apps follow.
+- **Workspace wording** — the app says workspace where it said license, like ANT-OS.
+- **Support sessions respected** — writing is disabled while a reseller works in your workspace with read-only access.
+- **Guides brought up to date with the platform** — server-side totals and counts, row-level security, recurring tasks and linked workflows, plan limits, file versions, the rows that point at a task, the app configuration's roles, types and presets, and the behaviour rules the ANT apps follow.
 - **Current platform libraries** — built on the latest published ANT libraries and tooling.
 
 ### v2.0.0
