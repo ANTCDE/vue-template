@@ -1,6 +1,5 @@
 import type { Trigger } from '@antcde/connect-ts'
-import { useApi, useTriggerDispatch } from '@antcde/vue-utils'
-import { ref, shallowRef, watch } from 'vue'
+import { useApi, useLoadedFlag, useTriggerDispatch } from '@antcde/vue-utils'
 import { injectContext } from '@/plugins/context'
 import { useGlobalStore } from '@/stores/app.store'
 
@@ -20,16 +19,18 @@ export function useTriggerRunner() {
   const { dispatch } = useTriggerDispatch(comms)
 
   const triggers = shallowRef<Trigger[]>([])
+  const failed = ref(false)
   const result = ref<unknown>(null)
   const failure = ref<string | null>(null)
   const running = ref(false)
 
   async function load() {
-    triggers.value = []
     if (!scope.value)
       return
     const response = await listApi.execute(scope.value.type, scope.value.id, { per_page: 50 })
-    triggers.value = response?.data ?? []
+    failed.value = !response
+    if (response)
+      triggers.value = response.data
   }
 
   async function run(trigger: Trigger, body: Record<string, unknown> = {}) {
@@ -55,10 +56,23 @@ export function useTriggerRunner() {
     }
   }
 
-  watch(scope, () => void load(), { immediate: true })
+  // Another scope is another entity: only then drop what is on screen.
+  watch(scope, () => {
+    triggers.value = []
+    failed.value = false
+    result.value = null
+    failure.value = null
+    void load()
+  }, { immediate: true })
+  const ready = useLoadedFlag(listApi.isLoading, () => scope.value?.id, {
+    hasData: () => triggers.value.length > 0,
+  })
 
   return {
     triggers,
+    ready,
+    failed,
+    reload: load,
     isLoading: listApi.isLoading,
     running,
     result,

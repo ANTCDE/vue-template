@@ -1,25 +1,19 @@
 <script setup lang="ts">
 import type { Note } from './useNotes'
+import { AntAsyncContent, AntEmptyState, AntSearchField, AntSectionCard } from '@antcde/component-library'
 import { useAppQueryParam } from '@antcde/vue-utils'
-import ExampleSection from '@/examples/_shared/ExampleSection.vue'
+import ExamplePage from '@/examples/_shared/ExamplePage.vue'
 import ScopeNotice from '@/examples/_shared/ScopeNotice.vue'
 import { injectContext } from '@/plugins/context'
 import { useGlobalStore } from '@/stores/app.store'
+import DeleteNoteDialog from './_DeleteNoteDialog.vue'
+import NewNoteDialog from './_NewNoteDialog.vue'
+import NotesTable from './_NotesTable.vue'
 import { NOTES_TABLE, useNotes } from './useNotes'
 
 const { comms, i18n: { t } } = injectContext()
 const { projectId } = useGlobalStore()
-const { state, notes, total, page, pageCount, isLoading, creatingTable, canCreate, canDelete, canCreateTable, create, remove, createTableForDevelopment } = useNotes()
-
-const newTitle = ref('')
-
-async function submit() {
-  const title = newTitle.value.trim()
-  if (!title)
-    return
-  await create(title)
-  newTitle.value = ''
-}
+const { state, notes, total, page, pageCount, search, isLoading, ready, failed, reload, creatingTable, canCreate, canDelete, canCreateTable, create, remove, createTableForDevelopment } = useNotes()
 
 // Deep link: `noteId` is declared under capabilities.queryParams in app-config.json.
 // Synced both ways with the OS URL: opening a link, Back/Forward and writing it here.
@@ -30,79 +24,81 @@ function select(note: Note) {
     ? null
     : note.id
 }
+
+const newOpen = ref(false)
+const deleteOpen = ref(false)
+const deleting = ref<Note | null>(null)
+function confirmDelete(note: Note) {
+  deleting.value = note
+  deleteOpen.value = true
+}
+
+// "/" focuses the search, as in every ANT list. Not while the user is typing somewhere else.
+const searchField = useTemplateRef<{ focus: () => void }>('searchField')
+onKeyStroke('/', (event) => {
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)))
+    return
+  event.preventDefault()
+  searchField.value?.focus()
+})
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-6">
-    <ExampleSection
-      :title="t('examples.tables.title')"
-      :description="t('examples.tables.description', { table: NOTES_TABLE })"
-      doc="docs/capabilities/tables.md"
+  <ExamplePage :title="t('examples.tables.title')" :sub="t('examples.tables.description', { table: NOTES_TABLE })" doc="docs/capabilities/tables.md">
+    <template v-if="projectId && state === 'ready'" #action>
+      <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" :disabled="!canCreate" :text="t('examples.tables.new')" @click="newOpen = true" />
+    </template>
+
+    <ScopeNotice v-if="!projectId" needs="project" />
+
+    <!-- Declared tables exist only after the app is activated in the project. -->
+    <AntEmptyState
+      v-else-if="state === 'missing'"
+      icon="mdi-table-off"
+      :title="t('examples.tables.missingTitle', { table: NOTES_TABLE })"
+      :body="t('examples.tables.missingText')"
+      framed
     >
-      <ScopeNotice v-if="!projectId" needs="project" />
+      <template v-if="canCreateTable" #actions>
+        <v-btn variant="tonal" :loading="creatingTable" :disabled="creatingTable" :text="t('examples.tables.createForDevelopment')" @click="createTableForDevelopment" />
+      </template>
+    </AntEmptyState>
 
-      <!-- Declared tables exist only after the app is activated in the project. -->
-      <v-alert
-        v-else-if="state === 'missing'"
-        type="warning"
-        variant="tonal"
-        :title="t('examples.tables.missingTitle', { table: NOTES_TABLE })"
-      >
-        <p class="text-sm">
-          {{ t('examples.tables.missingText') }}
-        </p>
-        <v-btn
-          v-if="canCreateTable"
-          class="mt-3"
-          variant="outlined"
-          :loading="creatingTable"
-          :text="t('examples.tables.createForDevelopment')"
-          @click="createTableForDevelopment"
+    <AntSectionCard v-else padding="flush">
+      <template #title>
+        {{ t('examples.tables.listTitle') }}
+      </template>
+      <template #subtitle>
+        {{ t('examples.tables.total', { count: total }) }}
+      </template>
+      <template #action>
+        <AntSearchField
+          ref="searchField"
+          v-model="search"
+          class="w-[240px]"
+          :placeholder="t('examples.tables.search')"
+          shortcut-label="/"
+          :clear-label="t('examples.common.clearSearch')"
         />
-      </v-alert>
-
-      <template v-else-if="state === 'ready'">
-        <form class="flex gap-2" @submit.prevent="submit">
-          <v-text-field
-            v-model="newTitle"
-            :label="t('examples.tables.newTitle')"
-            density="compact"
-            hide-details
-            :disabled="!canCreate"
-          />
-          <v-btn type="submit" color="primary" :disabled="!canCreate || !newTitle.trim()" :text="t('examples.tables.add')" />
-        </form>
-
-        <v-list density="compact" border rounded>
-          <v-list-item
-            v-for="note in notes"
-            :key="note.id"
-            :title="note.title"
-            :subtitle="note.status ?? undefined"
-            :active="note.id === selectedId"
-            @click="select(note)"
-          >
-            <template #append>
-              <v-btn
-                v-if="canDelete"
-                icon="mdi-delete-outline"
-                variant="text"
-                size="small"
-                :aria-label="t('examples.tables.delete', { title: note.title })"
-                @click.stop="remove(note)"
-              />
-            </template>
-          </v-list-item>
-          <v-list-item v-if="!isLoading && notes.length === 0" :title="t('examples.tables.empty')" />
-        </v-list>
-
-        <div class="flex items-center justify-between">
-          <span class="text-muted text-sm">{{ t('examples.tables.total', { count: total }) }}</span>
-          <v-pagination v-model="page" :length="pageCount" density="compact" total-visible="5" />
-        </div>
       </template>
 
-      <v-progress-linear v-else indeterminate color="primary" :aria-label="t('examples.common.loading')" />
-    </ExampleSection>
-  </div>
+      <AntAsyncContent :ready="ready" :has-data="notes.length > 0" :busy="isLoading" :error="failed ? t('examples.tables.loadFailed') : null" class="m-4" @retry="reload">
+        <AntEmptyState
+          v-if="notes.length === 0"
+          compact
+          :icon="search ? 'mdi-magnify' : 'mdi-note-outline'"
+          :title="search ? t('examples.tables.noMatches') : t('examples.tables.empty')"
+        />
+        <NotesTable v-else :notes="notes" :selected-id="selectedId" :can-delete="canDelete" @select="select" @delete="confirmDelete" />
+      </AntAsyncContent>
+
+      <div v-if="pageCount > 1" class="ant-section__row justify-end border-t border-ant">
+        <v-pagination v-model="page" :length="pageCount" density="compact" total-visible="5" />
+      </div>
+    </AntSectionCard>
+
+    <NewNoteDialog v-model="newOpen" :create="create" />
+    <DeleteNoteDialog v-model="deleteOpen" :note="deleting" :remove="remove" />
+  </ExamplePage>
 </template>

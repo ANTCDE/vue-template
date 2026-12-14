@@ -1,5 +1,5 @@
 import type { DmsFile, DmsUploadHandle } from '@antcde/connect-ts'
-import { useApi } from '@antcde/vue-utils'
+import { useApi, useLoadedFlag } from '@antcde/vue-utils'
 import { useDebounceFn } from '@vueuse/core'
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { injectContext } from '@/plugins/context'
@@ -9,11 +9,12 @@ import { useGlobalStore } from '@/stores/app.store'
 export function useProjectFiles() {
   const { comms, i18n: { t } } = injectContext()
   const { connect, context, signal, notifications } = comms
-  const { licenseId, projectId, projectReadOnly, permissions } = useGlobalStore()
+  const { workspaceId, projectId, readOnly, permissions } = useGlobalStore()
 
   const listApi = useApi(connect.dms.getProjectFiles, null)
 
   const files = shallowRef<DmsFile[]>([])
+  const failed = ref(false)
   const uploading = ref(false)
   const progress = ref(0)
   // 'host': the OS did the transfer. 'local': an older OS without it, so this frame did.
@@ -31,10 +32,10 @@ export function useProjectFiles() {
     return { label_ids: selected.labels, label_operator: selected.operator }
   })
 
-  // Root upload right: project or license admin (isProjectAdmin covers both), or a `dms.upload`
+  // Root upload right: project or workspace admin (isProjectAdmin covers both), or a `dms.upload`
   // grant. `user_permissions` alone is not enough: it holds role grants only, not admin rights.
   // Inside a folder, use that folder's own `permissions` instead.
-  const canUpload = computed(() => !projectReadOnly.value
+  const canUpload = computed(() => !readOnly.value
     && (permissions.isProjectAdmin.value || !!context.value.project?.user_permissions?.['dms.upload']))
 
   async function load() {
@@ -46,7 +47,10 @@ export function useProjectFiles() {
       sort_dir: 'desc',
       ...labelFilter.value,
     })
-    files.value = (result?.data ?? []).filter(file => !file.is_folder)
+    // A failed refresh keeps the files on screen; the view reports it above them.
+    failed.value = !result
+    if (result)
+      files.value = result.data.filter(file => !file.is_folder)
   }
 
   // The OS performs the transfer (upload URLs → PUT → finish) from its own origin, so this works
@@ -136,7 +140,7 @@ export function useProjectFiles() {
         fileExtension: file.extension ?? undefined,
         fileSize: file.size ?? undefined,
         projectId: file.project_id ?? undefined,
-        licenseId: licenseId.value ?? undefined,
+        workspaceId: workspaceId.value ?? undefined,
       },
     })
   }
@@ -153,10 +157,20 @@ export function useProjectFiles() {
 
   // Compare the filter by value: the computed returns a new object on every context change.
   const labelFilterKey = computed(() => JSON.stringify(labelFilter.value))
+  watch(projectId, () => {
+    files.value = []
+    failed.value = false
+  })
   watch([projectId, labelFilterKey], () => void load(), { immediate: true })
+  const ready = useLoadedFlag(listApi.isLoading, () => [projectId.value, labelFilterKey.value], {
+    hasData: () => files.value.length > 0,
+  })
 
   return {
     files,
+    ready,
+    failed,
+    reload: load,
     isLoading: listApi.isLoading,
     uploading,
     progress,
