@@ -54,6 +54,8 @@ The template's own `app-config.json`: one project table (`TEMPLATE_NOTES`), one 
 | `presets` | | Optional starting structure. See [Presets](#presets) |
 | `signals` | | App-to-app topics. Documentation only; the platform creates nothing for them |
 | `capabilities` | | Deep-link query parameters and intents. Passed through as written, **not checked** on upload |
+| `browser_permissions` | | Browser features a sandboxed build may use. See [Browser permissions and external hosts](#browser-permissions-and-external-hosts) |
+| `external_hosts` | | Third-party hosts the OS calls for a sandboxed build. See [Browser permissions and external hosts](#browser-permissions-and-external-hosts) |
 
 There is no `title`: the app's name is part of its Store listing. A `title` key is ignored (it shows
 up under "Ignored keys").
@@ -281,6 +283,25 @@ customer, and updates and reinstalls never apply it again.
   `spec`, so a misspelt key is refused.
 - Presets hold structure only: no records, files, demo project or triggers.
 - Your app must not depend on a preset's tables or roles; anything it needs belongs in the top-level keys.
+
+## Browser permissions and external hosts
+
+Both matter when the app runs sandboxed ([sandbox.md](sandbox.md)); both take effect for the build that
+declares them, and an unknown value fails the upload.
+
+```json
+{
+  "browser_permissions": ["camera", "geolocation"],
+  "external_hosts": ["api.example.com"]
+}
+```
+
+| Key | Allowed values | What it does |
+| --- | --- | --- |
+| `browser_permissions` | `camera`, `microphone`, `geolocation`, `fullscreen` | Granted to the app's frame. `clipboard-write` is always granted. Capture with `comms.captureMedia` ([capabilities/media-capture.md](capabilities/media-capture.md)) |
+| `external_hosts` | Plain lowercase host names (`api.example.com`): no scheme, port, path, wildcard or IP address; at most 50 | The hosts `comms.externalFetch` may reach ([calling-the-api.md](calling-the-api.md#third-party-services)). Never an ANT host |
+
+A `verified` app also always gets `camera` and `geolocation`.
 
 ## `signals`
 
