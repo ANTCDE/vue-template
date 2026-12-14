@@ -19,9 +19,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@antcde/component-library": "^0.1.49",
-    "@antcde/connect-ts": "^0.4.51",
-    "@antcde/vue-utils": "^0.2.46",
+    "@antcde/component-library": "^0.2.0",
+    "@antcde/connect-ts": "^0.4.54",
+    "@antcde/vue-utils": "^0.2.49",
     "@vueuse/core": "^15.1.0",
     "@vueuse/math": "^15.1.0",
     "vue": "^3.5.46",
