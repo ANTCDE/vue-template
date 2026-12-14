@@ -70,7 +70,8 @@ const { ids } = await filterApi.execute('licenses', licenseId, f.labels, 'record
 | `labels.filterTargets(scope, id, labelIds, targetType, operator?, includeChildren?)` | Ids of the targets matching a label set |
 | `dms.syncFileLabels`, `records.syncRecordLabels` | Replace all labels on one file or record. See [files-dms.md](files-dms.md) and [tables.md](tables.md) |
 
-`@antcde/component-library` ships ready-made label UI. See [../ui-and-design.md](../ui-and-design.md).
+Build label UI from these calls. The public `@antcde/component-library` has no label components: the
+ones it had (`StackedLabels`, `BulkLabelsMenu`, …) left it in 0.2.0.
 
 ## SBS: concepts
 

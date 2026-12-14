@@ -5,8 +5,6 @@
 > flag is explicitly on. **Use when** a part of your app depends on a platform capability that isn't
 > enabled in every ANT environment yet.
 
-Requires `@antcde/vue-utils` ≥ 0.2.28 with `@antcde/connect-ts` ≥ 0.4.33 (the versions this template asks for).
-
 ## Concepts
 
 - Flags belong to the **environment**, not to your app. The OS loads them once and passes them on as

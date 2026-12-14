@@ -45,7 +45,7 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 | `signal` | callable | Send and receive signals. See [signals-and-realtime.md](signals-and-realtime.md) |
 | `toolbar` | writable refs | `title`, `subtitle`, `searchEnabled`, `search`, `menu`, `isLoading` |
 | `notifications` | functions | `success`, `error`, `warning`, `info` (message string) |
-| `notepad` | functions | `show(tab?)`, `showTask({ id }, select?)`, `hide()`, `selectSbs({ code })` |
+| `notepad` | functions | `show(tab?, options?)`, `showTask({ id }, select?)`, `hide()`, `selectSbs({ code })` |
 | `appState` | `Ref<string>` | A string the OS keeps in the URL hash for you |
 | `request` | function | Raw request through the OS, for endpoints `connect` does not wrap |
 | `unsubscribe` | function | Tear down; the template calls it on unmount |
@@ -57,9 +57,10 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 | Field | Meaning |
 | --- | --- |
 | `user` | The signed-in user (`id`, `name`, `email`, `language`, `is_admin`, …); `useGlobalStore().userId` for the id |
-| `license` | The current license, including the user's license permissions |
+| `workspace` | The current workspace (a `License` in the API), including the user's workspace permissions. `license` is the same object under its deprecated name, removed in connect-ts 0.5.0 |
 | `project` | The current project or `null`, including the user's project permissions |
 | `projectReadOnly` | `true` when the project is archived. The API refuses writes, so disable them |
+| `supportSession` | Set while a reseller admin works in this workspace on a support request: who, until when, and `view` (the role or project they see it as). When `view.read_only` is true, disable writes as for `projectReadOnly`. Absent otherwise and on an older OS |
 | `selectedTask` | The task the user selected as working context |
 | `notepadTask` | The task open in the notepad. Different from `selectedTask`; pick the one you mean |
 | `task` | **Deprecated.** Use `selectedTask` or `notepadTask` |
@@ -67,19 +68,22 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 | `selectedLabels` | The OS label filter. See [capabilities/labels-sbs.md](capabilities/labels-sbs.md) |
 | `darkMode` | `true`, `false` or `null` (follow system). Use `colorMode.isDark` instead |
 | `tourMode` | `true` while the OS product tour runs |
+| `features` | The environment's feature flags. See [capabilities/feature-flags.md](capabilities/feature-flags.md) |
 | `device` | The shell's device: `{ class: 'phone' \| 'tablet' \| 'desktop', touch }`. Absent on an older OS. Use `useHostDevice` |
-| `initialRouteQuery` | The OS URL query at the moment your app loaded, for restoring deep links |
+| `insets` | `{ bottom }`: CSS px at the bottom of your frame covered by the phone shell's floating glass bar. `0` elsewhere; absent on an older OS |
+| `initialRouteQuery` | The OS URL query at the moment your app loaded. `useAppQueryParam` reads it for you |
 
 The context is a `Ref`. Wrap what you need in `computed`, and `watch` it to react to changes.
-The template's `useGlobalStore()` (`src/stores/app.store.ts`) derives `licenseId`,
-`projectId`, `projectReadOnly`, `scope` and `permissions` once:
+The template's `useGlobalStore()` (`src/stores/app.store.ts`) derives `workspaceId`,
+`projectId`, `projectReadOnly`, `readOnly` (archived project or read-only support session: gate
+writes on this one), `scope` and `permissions` once:
 
 ```ts
 const { projectId } = useGlobalStore()
 watch(projectId, () => { resetState(); void load() }, { immediate: true })
 ```
 
-The OS does **not** reload your iframe when the user switches project or license. If you
+The OS does **not** reload your iframe when the user switches project or workspace. If you
 don't watch, you will show the previous project's data, or write into it.
 
 ## Toolbar
@@ -124,6 +128,18 @@ notepad.show('chat', { prefill: t('ai.question') }) // pre-fill the assistant's 
 notepad.hide()
 ```
 
+`show('chat', options)` takes `prefill` (seed the input), `autoSend: true` (send `prefill` straight away)
+and `files`: images sent with that message, as `{ mediaType, url, filename? }` with a **data URL**. The OS
+can't read a `blob:` URL from your frame.
+
+```ts
+notepad.show('chat', {
+  prefill: t('viewer.askAboutView'),
+  autoSend: true,
+  files: [{ mediaType: 'image/png', url: canvas.toDataURL('image/png'), filename: 'view.png' }],
+})
+```
+
 ## Navigation and URL
 
 Your iframe's own URL is not what the user sees or shares. Use signals instead:
@@ -139,15 +155,26 @@ To make deep links work:
 
 1. Declare the parameter under `capabilities.queryParams` in `app-config.json`. See
    [app-manifest.md](app-manifest.md#capabilities).
-2. On load, read it **once** from `context.value.initialRouteQuery`. Signals sent before the
-   handshake are lost, so this snapshot is the only reliable source at startup.
-3. On every change, send it back with a `route` signal.
+2. Bind it with `useAppQueryParam` from `@antcde/vue-utils`. It returns a writable
+   `ComputedRef<string | null>` synced both ways with the OS URL:
 
-`src/examples/tables/TablesExample.vue` does exactly this with `noteId`.
+   ```ts
+   const { comms } = injectContext()
+   const noteId = useAppQueryParam(comms, 'noteId')                       // replaces the URL entry
+   const clash = useAppQueryParam(comms, 'clash', { history: 'push' })    // Back returns to the previous value
+   noteId.value = note.id   // the OS URL follows; null removes the key
+   ```
+
+   It starts from `context.initialRouteQuery` (signals sent before the handshake are lost, so that
+   snapshot is the only reliable source at startup) and then follows every `route` the OS sends: a
+   link opened while the app is running, Back and Forward, a task replaying its saved state.
+
+`src/examples/tables/TablesExample.vue` does exactly this with `noteId`. Use `push` for a selection
+the user would expect Back to undo; leave the default `replace` for anything that changes per keystroke.
 
 If you use vue-router inside your app, mirror the router path into one query parameter in an
-`afterEach` hook, and restore it from `initialRouteQuery` before the first navigation. Don't
-use the iframe's own location as the source of truth.
+`afterEach` hook, and restore it from that parameter before the first navigation. Don't use the
+iframe's own location as the source of truth.
 
 ## App state
 
@@ -158,6 +185,26 @@ Use it for small UI state (a selected tab, a zoom level). Serialise it yourself:
 const tab = ref(appState.value || 'overview')
 watch(tab, value => appState.value = value)
 ```
+
+## Preferences that survive a reload
+
+For a choice the user expects to stick (the last tab, hidden columns, a colour mode in a chart), use
+`useAppStorage` from `@antcde/vue-utils`. It returns a `Ref` like VueUse's `useLocalStorage`, and is exactly that
+when the app has an origin of its own. When the app runs sandboxed ([sandbox.md](sandbox.md)), where
+`localStorage` is gone on reload, ANT-OS keeps the value for the app, per user.
+
+```ts
+const { comms } = injectContext()
+const view = useAppStorage<'list' | 'board'>(comms, 'my-app.view', 'list')
+```
+
+- Keys are per app: pick any name, prefixing with the app's name keeps them readable.
+- Small values only: 64 KB per value, 1 MB per app and user. Real data belongs in the app's tables.
+- A sandboxed value loads once, shortly after start: it begins at the default and updates when it arrives.
+- `appState` (above) is for state that belongs in the URL and a shared link; `useAppStorage` is for preferences.
+
+Needs vue-utils 0.2.49 or later. The lower-level `comms.storage.load()` / `.set(key, value)` is
+there for code outside Vue.
 
 ## Language and theme
 
@@ -182,6 +229,25 @@ const { isPhone, isTouch } = useHostDevice(comms.context)
 - **Lay out by your own width, not by the device.** A desktop split pane is as narrow as a phone.
   Use UnoCSS breakpoints for that.
 - It reads `context.device`. On an OS that doesn't send one yet, it measures your own frame.
+- `useDeviceClass()` is that frame measurement on its own (`device`, `isPhone`, `isCoarsePointer`,
+  `isPortrait`, `width`, `height`), with the platform's breakpoints in `DEVICE_BREAKPOINTS`. Prefer
+  `useHostDevice`; reach for these only when you need the measurement itself.
+
+**Keep clear of the glass bar.** On a phone the OS bar floats over the bottom of your frame instead of
+taking space from it. `context.insets.bottom` says how many CSS pixels it covers (`0` on tablet and
+desktop, and while the app is immersive). Pad the end of anything that scrolls to the bottom, and lift
+bottom-anchored buttons, by that amount:
+
+```ts
+const bottomInset = computed(() => comms.context.value.insets?.bottom ?? 0)
+```
+
+```vue
+<div class="overflow-y-auto" :style="{ paddingBottom: `${bottomInset}px` }">…</div>
+```
+
+This is the one place a runtime value needs an inline `style`. For a fullscreen `AntDialogShell`,
+`clear-dock` does the same.
 
 Phone support is something you declare. Every app lists the devices it is built for, and on a
 phone an app without phone support is marked "Not built for phones" and opens after a warning.
@@ -193,6 +259,27 @@ Apps are tablet and desktop only until you switch phone on. See
 While the OS product tour runs, `context.tourMode` is `true`. To take part in it, use
 `AntTourZone` and `useAppTourMode()` from `@antcde/component-library`. See
 [ui-and-design.md](ui-and-design.md).
+
+## Pointing at the OS
+
+Your app can explain the OS around it: spotlight one OS zone, or start one of the OS's guided tours.
+`useOsTour(comms)` from `@antcde/vue-utils` sends the `startTour` signal and resolves when the OS
+answers with `tourEnded`:
+
+```ts
+const { pointAt, startTour } = useOsTour(comms)
+
+// Spotlight one zone, optionally with your own copy (plain text, in the user's language).
+const outcome = await pointAt('notepad-task-flow', { description: t('help.flowLivesHere') })
+
+// Or run a whole tour: 'startup', 'notepad' or 'store'.
+await startTour('notepad')
+```
+
+The outcome is `'completed'`, `'dismissed'`, `'unavailable'` (unknown id, or a zone this user can't
+see: no open task, not a publisher, a tour the phone doesn't have) or `'busy'` (another tour is running).
+A tour that leaves your screen brings the user back to your app when it ends. The zone ids are the
+`TourZoneId` type in `@antcde/connect-ts`.
 
 ## Don't
 

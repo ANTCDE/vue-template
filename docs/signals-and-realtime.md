@@ -48,22 +48,33 @@ always see one concern per message.
 | Signal | Effect |
 | --- | --- |
 | `navigate: { to: 'OS.dash' \| 'OS.profile' }` | Go to an OS screen |
-| `navigate: { to: { app: { id } } }` | Open another app (by `id`; `title` also works but is fragile) |
-| `openSplit: { app: { id \| title }, pane?: 0 \| 1, layout?: 'v' \| 'h' }` | Open an app in split screen next to yours |
+| `navigate: { to: { app: { id }, query? } }` | Open another app (by `id`; `title` also works but is fragile), optionally with that app's own query params |
+| `navigate: { to: { store: { search? } } }` | Open the Store's Discover page, optionally searching, e.g. for an app your feature needs |
+| `openSplit: { app: { id \| title }, pane?: 0 \| 1, layout?: 'v' \| 'h', query? }` | Open an app in split screen next to yours; `query` is the opened app's own query params (an app already open receives them as its next `route`) |
 | `select: { project?, task?, sbs? }` | Change the OS selection; `null` clears that level (and everything below it) |
-| `route: { query, path? }` | Mirror your state into the OS URL; a `null` value removes a key. See [shell-integration.md](shell-integration.md#navigation-and-url) |
+| `route: { query, path?, push? }` | Mirror your state into the OS URL; a `null` value removes a key, `push: true` adds a history entry. Prefer `useAppQueryParam`. See [shell-integration.md](shell-integration.md#navigation-and-url) |
 | `openFilePreview: { fileToken, fileName, … }` / `closeFilePreview: { fileToken }` | OS file preview window. See [capabilities/files-dms.md](capabilities/files-dms.md) |
 | `openFlow: { taskId, title?, readonly? }` / `closeFlow: { taskId }` | OS workflow editor window for a task tree |
 | `overlay: { action }` | Show or hide the OS overlay; `action` can be a task (`{ id }`), attachments, a DMS gallery or a record document |
 | `notepad: { action: true \| false \| 'toggle' }` | Open or close the notepad (or use `comms.notepad`) |
 | `notifications: { action: true \| false \| 'toggle' }` | Open or close the OS notification panel |
 | `immersive: { mode: true \| false \| 'toggle' }` | Hide or show the OS chrome |
+| `showUpgrade: { quota }` | Open the OS's upgrade dialog for a plan limit the user hit (`quota` is a `LicenseLimitKey`, e.g. `'projects'`, `'dms_storage_bytes'`). Usually not needed: the OS already reports a refused write. See [calling-the-api.md](calling-the-api.md#errors) |
+| `startTour: { tour }` / `startTour: { zone, title?, description?, tip? }` | Run an OS guided tour, or spotlight one OS zone. The OS answers with `tourEnded`. Use `useOsTour(comms)`; see [shell-integration.md](shell-integration.md#pointing-at-the-os) |
+| `ping: true` | The OS answers `{ pong: true, hostRoute: { path, query } }` with its current route. Rarely needed: `useAppQueryParam` covers deep links |
 | `topic: { name, data, scope? }` | Publish to other apps. See [Topics](#topics-app-to-app-messages) |
 | `subscribeChannel` / `unsubscribeChannel` | Ask the OS to relay a realtime channel. See [Channels](#channels) |
 | `task: { id, action, data }` (and other change keys) | Tell other open apps you changed something. See [Broadcasting](#broadcasting-your-own-changes) |
 
 Per-user OAuth consent for triggers (`oauthAuthorize` / `oauthAuthorizeResult`) is handled
 for you by `useTriggerDispatch`. See [capabilities/triggers.md](capabilities/triggers.md).
+
+`hotkeys: { ctrl }` / `{ shift }` is sent for you: `useCommsClient` forwards Ctrl and Shift presses in
+your frame, so the OS shortcuts (double Shift, double Ctrl) also work while focus is in your app.
+
+To ask the OS assistant about something in your app, with an image, open the notepad's chat tab:
+`comms.notepad.show('chat', { prefill, autoSend, files })`. See
+[shell-integration.md](shell-integration.md#notepad).
 
 ## Receiving
 
@@ -82,7 +93,9 @@ unsubscribe function. Always call it.
 
 | Key | When |
 | --- | --- |
-| `route` | The OS route changed |
+| `route` | The OS route changed (a link opened, Back/Forward). `useAppQueryParam` follows it for you |
+| `hostRoute` | The OS's current route, in reply to your `ping` |
+| `tourEnded: { tour?, zone?, outcome }` | The tour or zone you started is over: `completed`, `dismissed`, `unavailable` or `busy` |
 | `connection: { state, since }` | The realtime connection changed (`connected` / `connecting` / `unavailable`). Also sent once when you subscribe |
 | `importProgress` | Progress of an asynchronous record import (pushed automatically) |
 | `jobProgress` | Progress of a long-running background job, with a `job_type` (pushed automatically) |
@@ -119,7 +132,7 @@ onScopeDispose(() => stop())
 | `type` | A platform type: `user`, `license`, `project`, `task`, `projectTask`, `userProjectTask`, `sbs`, `table`, `column`, `dmsFile`. Any other string is an **app-defined resource type** |
 | `id` | Only changes to this one entity. Omit to receive the whole type within the scope |
 | `actions` | Defaults to `created`, `updated`, `deleted`, `trashed`, `restored`. Custom verbs are allowed |
-| `scope` | `['project']`, `['license']` or both (the default) |
+| `scope` | `['project']`, `['workspace']` or both (the default). `'license'` still works, deprecated |
 
 Choosing the type:
 
@@ -181,10 +194,10 @@ const stop = signal.receive((s) => {
 
 - **Names** use letters, digits, `-` and `_` (no dots). Prefix them with your app,
   `<app>-<event>` (`acme-site-selected`), so different apps' topics don't collide. **Scope** is `project` (default) or
-  `license`.
+  `workspace` (`license` in the manifest; `'license'` in code is deprecated).
 - **A `project` topic needs a selected project.** Without one, the OS has no project channel, so the
-  message only reaches apps in the same browser tab. Apps that work at license level should
-  publish with `scope: 'license'`.
+  message only reaches apps in the same browser tab. Apps that work at workspace level should
+  publish with `scope: 'workspace'`.
 - **The sender never receives its own message.**
 - **Delivery:** a message goes to the other apps open in the same browser tab, and to other
   tabs and users subscribed to the topic. The OS joins a tab to a topic's cross-tab channel

@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "ANT App-Vorlage"
+    "title": "ANT App-Vorlage",
+    "views": "Beispiele"
   },
   "common": {
     "yes": "Ja",
@@ -10,22 +11,23 @@
     "common": {
       "docs": "Mehr lesen:",
       "needs": {
-        "license": "Wählen Sie in ANT-OS eine Lizenz, um fortzufahren.",
-        "project": "Wählen Sie in ANT-OS ein Projekt, um fortzufahren."
+        "project": "Wählen Sie in ANT-OS ein Projekt, um fortzufahren.",
+        "workspace": "Wählen Sie in ANT-OS einen Workspace, um fortzufahren."
       },
-      "loading": "Wird geladen…"
+      "actions": "Aktionen",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "clearSearch": "Suche löschen"
     },
     "shell": {
       "tab": "Shell",
       "contextTitle": "Kontext aus dem OS",
-      "contextDescription": "Das OS liefert den aktuellen Benutzer, die Lizenz, das Projekt und die Auswahl. Lesen Sie diese aus; rufen Sie sie nie selbst ab.",
+      "contextDescription": "Das OS liefert den aktuellen Benutzer, Workspace, Projekt und die Auswahl. Lesen Sie sie aus; rufen Sie sie nie selbst ab.",
       "user": "Benutzer",
-      "license": "Lizenz",
       "project": "Projekt",
       "selectedTask": "Ausgewählte Aufgabe",
       "sbs": "SBS-Code",
       "readOnly": "Projekt schreibgeschützt",
-      "licenseAdmin": "Lizenzadministrator",
       "toolbarTitle": "Symbolleiste",
       "toolbarDescription": "Diese App hat die Titelleiste des OS gesetzt, das Suchfeld aktiviert und einen Menüeintrag hinzugefügt.",
       "searchValue": "Wert des Suchfelds:",
@@ -50,42 +52,70 @@
       "appStateButton": "{count}-mal geklickt",
       "navigateTitle": "Navigation",
       "navigateDescription": "Bitten Sie das OS zu navigieren. Die App ändert die oberste URL nie selbst.",
-      "toDashboard": "Zum Dashboard"
+      "toDashboard": "Zum Dashboard",
+      "title": "Shell",
+      "description": "Kontext, Symbolleiste, Benachrichtigungen, Notizblock, App-Status und Navigation kommen von ANT-OS.",
+      "workspace": "Workspace",
+      "workspaceAdmin": "Workspace-Admin",
+      "supportSession": "Support-Sitzung",
+      "supportReadOnly": "Nur lesen",
+      "supportActive": "Aktiv"
     },
     "tables": {
       "tab": "Tabellen",
-      "title": "Dynamische Tabelle",
+      "title": "Notizen",
       "description": "Liest und schreibt die Tabelle {table} aus app-config.json.",
-      "newTitle": "Titel der neuen Notiz",
       "add": "Hinzufügen",
-      "delete": "Notiz {title} löschen",
       "empty": "Noch keine Notizen.",
       "total": "{count} Notizen",
       "created": "Notiz hinzugefügt.",
       "missingTitle": "Tabelle {table} existiert in diesem Projekt noch nicht",
       "missingText": "In app-config.json deklarierte Tabellen werden angelegt, wenn die App in einem Projekt aktiviert wird. Eine über die Developer-URL geöffnete App ist nie aktiviert, daher existieren ihre Tabellen erst, wenn Sie hier eine veröffentlichte Version aktivieren oder die Tabelle für die Entwicklung anlegen (die Aktivierung übernimmt sie später).",
       "createForDevelopment": "Tabelle für die Entwicklung anlegen",
-      "tableCreated": "Tabelle angelegt."
+      "tableCreated": "Tabelle angelegt.",
+      "new": "Neue Notiz",
+      "listTitle": "Alle Notizen",
+      "search": "Notizen suchen",
+      "noMatches": "Keine Notizen passen zu Ihrer Suche.",
+      "loadFailed": "Die Notizen konnten nicht geladen werden.",
+      "columnTitle": "Titel",
+      "columnStatus": "Status",
+      "columnDue": "Fällig",
+      "status": {
+        "open": "Offen",
+        "done": "Erledigt"
+      },
+      "select": "Auswählen und verlinken",
+      "deselect": "Auswahl aufheben",
+      "deleteAction": "Löschen",
+      "deleteTitle": "Notiz löschen",
+      "deleteBody": "\"{title}\" wird für alle in diesem Projekt gelöscht.",
+      "actionsFor": "Aktionen für {title}"
     },
     "tasks": {
       "tab": "Aufgaben",
       "title": "Offene Aufgaben",
       "description": "Klicken Sie auf eine Aufgabe, um sie im Notizblock zu öffnen. Änderungen von anderswo erscheinen hier sofort.",
-      "licenseTask": "Lizenzaufgabe",
-      "openFlow": "Workflow von {title} öffnen",
-      "close": "Aufgabe {title} schließen",
-      "empty": "Keine offenen Aufgaben."
+      "openFlow": "Workflow öffnen",
+      "close": "Aufgabe schließen",
+      "empty": "Keine offenen Aufgaben.",
+      "listTitle": "Offene Aufgaben",
+      "count": "{count} angezeigt",
+      "loadFailed": "Die Aufgaben konnten nicht geladen werden.",
+      "columnTitle": "Aufgabe",
+      "columnProject": "Projekt",
+      "workspaceTask": "Workspace-Aufgabe",
+      "open": "Im Notizblock öffnen",
+      "actionsFor": "Aktionen für {title}"
     },
     "files": {
       "tab": "Dateien",
       "title": "Projektdateien",
       "description": "Dateien im Stammordner der Dokumentenverwaltung des Projekts. Klicken Sie auf eine Datei für eine Vorschau.",
-      "pick": "Dateien wählen",
       "upload": "Hochladen",
       "uploaded": "{count} Datei(en) hochgeladen.",
       "empty": "Keine Dateien im Stammordner des Projekts.",
       "noUploadRight": "Sie können hier nicht hochladen: Sie benötigen Upload-Rechte in diesem Projekt, und das Projekt darf nicht archiviert sein.",
-      "cancel": "Abbrechen",
       "progress": "Upload-Fortschritt",
       "uploadFailedSome": "Diese Dateien konnten nicht hochgeladen werden: {names}",
       "mode": {
@@ -93,19 +123,28 @@
         "local": "Der letzte Upload wurde von dieser App ausgeführt (diese ANT-OS-Version kann nicht für sie hochladen)."
       },
       "uploadFailedReason": "Upload konnte nicht starten: {reason}",
-      "errorTitle": "Upload-Fehler",
       "sdkTooOld": "Das ANT SDK dieser App hat keinen OS-Upload (comms.uploadDmsFiles). Aktualisieren Sie {'@'}antcde/connect-ts und {'@'}antcde/vue-utils gemeinsam; starten Sie in der Entwicklung den Dev-Server mit `pnpm dev --force` neu, damit die zwischengespeicherte Kopie verworfen wird.",
       "hint": {
         "host": "Von ANT-OS ausgeführt: Der Grund des Browsers steht in der Konsole des ANT-OS-Tabs (Kontext 'top'), nicht im Frame dieser App.",
         "local": "Vom Frame dieser App ausgeführt ({origin}): Dieses ANT-OS kann nicht für die App hochladen, daher gilt die Speicher-CORS für {origin}. Der Grund des Browsers steht in der Konsole dieses Frames."
-      }
+      },
+      "listTitle": "Projektstamm",
+      "count": "{count} Dateien",
+      "loadFailed": "Die Dateien konnten nicht geladen werden.",
+      "columnName": "Name",
+      "columnType": "Typ",
+      "columnSize": "Größe"
     },
     "triggers": {
       "tab": "Trigger",
       "title": "Trigger ausführen",
       "description": "Die App nennt nur den Trigger. Zugangsdaten bleiben im Vault und werden serverseitig ergänzt.",
       "pick": "Trigger",
-      "run": "Ausführen"
+      "run": "Ausführen",
+      "runTitle": "Ausführen",
+      "placeholder": "Trigger wählen",
+      "empty": "Hier gibt es noch keine Trigger.",
+      "loadFailed": "Die Trigger konnten nicht geladen werden."
     },
     "signals": {
       "tab": "Signale",
@@ -117,7 +156,9 @@
       "splitTitle": "Geteilter Bildschirm",
       "splitDescription": "Öffnet eine andere App neben dieser.",
       "appTitle": "App-Titel",
-      "openSplit": "Geteilt öffnen"
+      "openSplit": "Geteilt öffnen",
+      "title": "Signale",
+      "description": "Sprechen Sie über ein Topic mit anderen Apps und öffnen Sie Apps nebeneinander."
     }
   }
 }

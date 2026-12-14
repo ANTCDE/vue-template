@@ -1,8 +1,14 @@
 <script setup lang="ts">
-// Shown instead of an example when the OS has no license/project selected yet.
-defineProps<{ needs: 'license' | 'project' }>()
+import { AntEmptyState } from '@antcde/component-library'
+
+// Shown instead of an example when the OS has no workspace/project selected yet.
+defineProps<{ needs: 'workspace' | 'project' }>()
 </script>
 
 <template>
-  <v-alert type="info" variant="tonal" density="compact" :text="$t(`examples.common.needs.${needs}`)" />
+  <AntEmptyState
+    :icon="needs === 'project' ? 'mdi-folder-outline' : 'mdi-domain'"
+    :title="$t(`examples.common.needs.${needs}`)"
+    framed
+  />
 </template>

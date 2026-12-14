@@ -29,7 +29,7 @@
    Always pass `per_page` and `page` via `buildTaskQuery`.
 8. **It works on test data and times out in production.** A huge page size
    (`per_page: 5000`, `limit: 100000`), or a whole table pulled in to aggregate in the browser.
-   → Real pagination; only query the columns you need; aggregate on smaller, filtered sets.
+   → Real pagination; only query the columns you need; let the server total with `aggregates`.
 9. **`connect.triggers` (or `vault`, `files`, `store`) is undefined.** Those namespaces don't
    exist. → `webhookTriggers`, `secrets`, `dms`, `apps`. See the service map in
    [calling-the-api.md](calling-the-api.md#service-map).
@@ -48,8 +48,8 @@
 14. **The language doesn't follow the user.** vue-i18n is used without `useAntI18n(comms)`. →
     Keep the template's context plugin; always translate through `t()`; keep `en`/`nl`/`de` in step.
 15. **A deep link opens the app in its default state.** The app waited for a `route` signal
-    at startup; signals from before the handshake are lost. → Read
-    `context.initialRouteQuery` once on load.
+    at startup; signals from before the handshake are lost. → Bind the param with
+    `useAppQueryParam(comms, 'key')`, which starts from `context.initialRouteQuery`.
 16. **Nothing works at `http://localhost:5174`.** There is no OS around the app: no comms, no
     API. → Develop inside ANT-OS at `/developer/5174`.
 17. **The user's URL doesn't reflect the app's state.** The app changed its own iframe URL. →
@@ -162,6 +162,22 @@
 49. **A test for an error path passes when it shouldn't.** In tests, the mocked `useApi`
     swallows errors even with `throwError: true`. → Assert on `api.error` / UI state, not on a
     thrown error. [testing.md](testing.md)
+
+## Running sandboxed
+
+These only show when ANT runs the app sandboxed ([sandbox.md](sandbox.md)), which is why they surprise people.
+
+50. **Settings reset on every reload.** `localStorage` / `useLocalStorage` live in memory in the sandbox. →
+    `useAppStorage(comms, key, default)`. [shell-integration.md](shell-integration.md#preferences-that-survive-a-reload)
+51. **A third-party API answers 403 or a CORS error.** It sees `Origin: null` and no `Referer`. →
+    `comms.externalFetch` and the host in `external_hosts`. [calling-the-api.md](calling-the-api.md#third-party-services)
+52. **The camera never starts, with no prompt.** `getUserMedia()` is refused on an opaque origin. →
+    `comms.captureMedia`, and `camera` in `browser_permissions`. [capabilities/media-capture.md](capabilities/media-capture.md)
+53. **The app mounts but never gets data, only when sandboxed.** The comms client never saw the frame secret:
+    an older SDK, the legacy post-robot client, or a router that stripped `?ant-frame-secret` before
+    `provideContext` ran. → Current SDK, comms created first. [sandbox.md](sandbox.md#connecting-the-frame-secret)
+54. **IndexedDB or `document.cookie` throws or reads empty.** Neither exists on an opaque origin. → Keep the
+    data in the app's tables.
 
 ## See also
 

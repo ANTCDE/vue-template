@@ -140,6 +140,19 @@ for it (as `src/examples/triggers/` does), but don't add a second toast. Inside 
 reaches you as a message only: the SDK types mention `error.response` for refused resource triggers,
 but that is only available to code that calls the API directly, not through the OS.
 
+### Plan limits
+
+A license's plan can cap trigger runs and script calls per month.
+
+- **A dispatch over the limit is refused** with HTTP 429 until the counter resets (the response's
+  `Retry-After` and `resets_at` say when). In an app frame you get the message only; show it inline as
+  you would any failure. It is not a fault in your call, so don't retry in a loop.
+- **Runs the platform didn't execute** show up in the run history with `status: 'skipped'` and a
+  `refusal_reason`: `license_suspended`, `trigger_runs_exhausted` or `script_calls_exhausted`. A
+  skipped script step still counts as a run.
+- Code that calls the API directly (own-token mode) gets the response body: `isLicenseLimitError(body)`
+  from `@antcde/connect-ts` recognises the plan-limit refusal.
+
 ## More operations
 
 | Call | Purpose |

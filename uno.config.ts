@@ -7,7 +7,8 @@
  * - Dark mode selector `.v-theme--dark` (so `dark:` utilities work with Vuetify themes)
  * - presetRemToPx (pixel-based design)
  * - presetWind4 (Tailwind 4 utilities)
- * - Vuetify-aware utility rules: bg-v-surface, bg-v-panel, text-v-body, text-v-muted, etc.
+ * - ANT tokens (bg-ant-surface|panel|inset|hover, text-heading|body|muted, border-ant)
+ *   and the ant-* shortcuts (ant-page, ant-section, ant-table, …)
  * - transformerDirectives and transformerVariantGroup
  *
  * Override by passing a partial UnoCSS config to the factory.

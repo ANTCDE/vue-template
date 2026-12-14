@@ -119,6 +119,7 @@ await saveApi.execute({ id: task.id, type: { key: 'inspection', inspector: userI
 | `tasks.getTaskTree(taskId)` | Full subtree of a workflow |
 | `tasks.setTaskRelation(sourceId, { target_id, mode: 'CREATE', type: 'BLOCKED_BY', lag_days })` | Dependency between tasks (`BLOCKED_BY`, `NON_BLOCKING`, `CONDITIONAL`) |
 | `tasks.getTaskRelations(taskId)` | A task's relations |
+| `tasks.getTaskReferences(taskId)` | The table rows whose task reference column points at the task: per column its table, the count and the first 25 rows. Only tables and rows the user may read |
 | `tasks.clone(templateId, { license, project, parent?, is_template: false, start_date? })` | Apply a template |
 | `tasks.listVersions` / `publishVersion` / `checkForUpdates` / `versionDiff` / `syncToLatestVersion` | Template versioning. `useTemplateVersioning(connect)` from `@antcde/vue-utils` wraps all of them |
 | `tasks.getInstances(templateId)` / `pushSync(templateId, ids)` | Instances of a template, and pushing updates to them |
@@ -127,6 +128,38 @@ await saveApi.execute({ id: task.id, type: { key: 'inspection', inspector: userI
 | `tasks.executeTask(taskId)` | Run a task's automation (script, trigger or app) |
 | `tasks.listShares` / `addShare` / `removeShare` | Share a private task with a user |
 | `notepad.showTask({ id }, true)` | Open the task in the notepad and also make it the selected task |
+
+## Recurring tasks and scheduled workflows (`taskSeries`)
+
+A task can repeat: its **series** holds the rule, and the server creates the occurrences ahead of time
+as subtasks of the series task. A workflow template can also run on a schedule in a project or at
+license level. The OS has the editor for both; an app mostly reads them.
+
+| Call | Purpose |
+|---|---|
+| `taskSeries.get(taskId)` | The series of a task, or `data: null` when it doesn't repeat |
+| `taskSeries.save(taskId, { rule, starts_at?, timezone?, … })` | Make a task repeat, or change its rule. `rule` is `{ freq: 'daily' \| 'weekly' \| 'monthly' \| 'yearly', interval?, weekdays?, month_day?, set_pos?, ends? }`; `effective_from` (Y-m-d) leaves earlier dates on the old rule |
+| `taskSeries.occurrences(taskId)` / `preview(taskId, from?, to?)` | The occurrences that exist, or every date in a window with its task where one exists |
+| `taskSeries.remove(taskId)` | Stop repeating. Untouched future occurrences are removed; the rest stay as subtasks |
+| `taskSeries.schedule(templateId, { rule, starts_at, project \| license, … })` / `schedules(templateId)` | Run a workflow template on a schedule; list the schedules that run it |
+
+An occurrence is an ordinary task, so list and update it as any other. Its `untouched` flag says whether
+anyone has changed it since it was made from the series.
+
+## Linked subflows and plan phases (`templatePlans`)
+
+A workflow template can contain another template as one node, pinned to a version of it (a **linked
+subflow**). A template built from such nodes is a **plan**; applying it to a project makes each node a
+phase. A plan's template root has `is_plan: true` (set it on create or update); its direct children are
+the phases.
+
+| Call | Purpose |
+|---|---|
+| `templatePlans.link(parentTaskId, …)` / `bumpLink(nodeId, versionId)` | Add a node linking another template, or move its pin. Published with the plan's next version |
+| `templatePlans.linkContent(nodeId)` / `usedIn(templateId)` | What a node contains; which plans use a template |
+| `templatePlans.phases(planRootId)` | The phases of an applied plan, with their versions and whether an update is available |
+| `templatePlans.addPhase(planRootId, nodeId)` | Add a phase from the plan that was skipped when it was applied |
+| `templatePlans.upgradeUntouched(planRootId)` / `setAutoUpgrade(planRootId, on)` | Move phases nobody worked on to their newest version, now or automatically. An upgrade that would remove worked-on tasks is refused with a 409 listing them |
 
 ## Don't
 

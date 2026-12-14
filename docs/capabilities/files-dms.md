@@ -22,8 +22,8 @@
   - Every file has `permissions['dms.read' | 'dms.upload' | 'dms.delete' | 'dms.configure']`.
   - At the root there is no item to read permissions from. Upload is allowed for project or license
     admins (`usePermissions(context).isProjectAdmin`), or with the `dms.upload` grant in
-    `context.project.user_permissions`. At license level it's `isLicenseAdmin` or
-    `context.license.user_permissions['dms.license.upload']`. **Don't check `user_permissions`
+    `context.project.user_permissions`. At workspace level it's `isWorkspaceAdmin` or
+    `context.workspace.user_permissions['dms.license.upload']`. **Don't check `user_permissions`
     alone**: it holds role grants only, so admins without a role see `false` there.
   - A folder's permissions apply **inside** that folder. To rename or move a folder, check the permissions of its
     **parent**.
@@ -38,9 +38,9 @@
   for a folder. The response has `data`, `file` (the current folder), `breadcrumbs` and `meta`, so paginate with
   `per_page` and `page`.
 - Apply the OS label filter only when `context.selectedLabels.resources` includes `'dms_files'`.
-- **`DmsFilePicker` from the component library still uploads from your app's frame**, so its upload is
-  blocked under `/developer/<port>` and on self-hosted origins. Until it is switched to OS uploads, use
-  `comms.uploadDmsFiles` for anything users upload.
+- **There is no public file picker.** `DmsFilePicker` left `@antcde/component-library` in 0.2.0 (it
+  uploaded from your app's frame, which storage CORS blocks under `/developer/<port>` and on self-hosted
+  origins). Build the picker UI yourself and upload with `comms.uploadDmsFiles`.
 - Upload with `comms.uploadDmsFiles(files, { scope, folderToken, duplicateAction, onProgress })`
   (see [Uploading files](#uploading-files-commsuploaddmsfiles)). If names may clash, call
   `checkDuplicateNames` first and pass the user's choice as `duplicateAction`.
@@ -136,15 +136,20 @@ comms.uploadDmsFiles(files: File[], options: {
 It only rejects when nothing could start at all: no project or license in context, or the project
 is read-only.
 
+**Plan limits.** When the license's plan has no storage left for a file, that file's result (and its
+progress event) has `status: 'error'` and `reason: 'limit'`; the others carry on. Say which files were
+refused for space rather than showing a generic failure. The OS can show its upgrade dialog for it:
+`signal({ showUpgrade: { quota: 'dms_storage_bytes' } })`.
+
 **Cancel.** `cancel(index)` cancels one file, `cancel()` all of them.
 - A queued file is dropped.
 - A file that is uploading is aborted.
 - A file already being registered completes and is kept, so you never get a stored file that
   doesn't show.
 
-**Requirements.** `@antcde/connect-ts` ≥ 0.4.33 together with `@antcde/vue-utils` ≥ 0.2.28 and
-`@antcde/component-library` ≥ 0.1.31. Bump them together: `vue-utils` pins its own `connect-ts`,
-and an older pin brings back the old client without this method.
+**Requirements.** `@antcde/connect-ts` ≥ 0.4.51 with `@antcde/vue-utils` ≥ 0.2.46 (the plan-limit `reason` below arrived in 0.4.51).
+Bump the three `@antcde/*` packages together: `vue-utils` pins its own `connect-ts`, and an
+older pin brings back the old client without this method.
 
 ### Compatibility
 
@@ -178,6 +183,28 @@ yourself, these facts apply:
   picked file's disk-path read grant stays with the process that picked it. Chrome refuses that
   `File` as a request body from a cross-site frame (`net::ERR_ACCESS_DENIED`, no response, no CORS
   message). A slice has no path: same bytes, no copy. `uploadDmsFiles` already does this.
+
+## Versions (`dmsVersions`)
+
+Where a folder keeps history, replacing a file makes a new version instead of overwriting it. This sits
+behind the `dms_versioning` feature flag (`useFeature`, [feature-flags.md](feature-flags.md)), and the OS
+must be recent enough to serve `connect.dmsVersions`.
+
+- **Upload a new version:** `comms.uploadDmsFiles([file], { scope, targetFileToken: file.token, versionNote })`.
+  One file only. It goes into the target file's history, not into a folder.
+- **Read and manage:** every call takes the scope as `{ type: 'project' | 'license', id }` and the file token.
+
+| Call | Purpose |
+|---|---|
+| `dmsVersions.getVersions(scope, token)` / `getVersion(scope, token, versionId)` | The history (`DmsFileVersion[]`) and the file. Show `label` ("v3"), never `number` |
+| `dmsVersions.restoreVersion(scope, token, versionId, note?)` | Make an older version current again (as a new version) |
+| `dmsVersions.purgeVersion(scope, token, versionId, reason)` | Delete a version's bytes for good; the entry stays |
+| `dmsVersions.getFileEvents(scope, token, { page, per_page })` | The file's audit trail |
+| `dmsVersions.getFolderVersioning` / `setFolderVersioning(scope, folderToken, { level, keep_last })` | A folder's level (`off` or `history`), inherited unless set |
+
+What a version allows is in its `can` (`download`, `restore`, `purge`). A refusal carries a code
+(`DMS_FILE_PINNED`, `DMS_VERSION_PURGED`, …): read it with `dmsVersioningError(error)` from
+`@antcde/connect-ts`, and from an upload result's `code`.
 
 ## Realtime
 

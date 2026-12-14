@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "ANT App Template"
+    "title": "ANT App Template",
+    "views": "Voorbeelden"
   },
   "common": {
     "yes": "Ja",
@@ -10,22 +11,23 @@
     "common": {
       "docs": "Meer lezen:",
       "needs": {
-        "license": "Selecteer een licentie in ANT-OS om verder te gaan.",
-        "project": "Selecteer een project in ANT-OS om verder te gaan."
+        "project": "Selecteer een project in ANT-OS om verder te gaan.",
+        "workspace": "Selecteer een workspace in ANT-OS om verder te gaan."
       },
-      "loading": "Laden…"
+      "actions": "Acties",
+      "cancel": "Annuleren",
+      "close": "Sluiten",
+      "clearSearch": "Zoekopdracht wissen"
     },
     "shell": {
       "tab": "Shell",
       "contextTitle": "Context uit het OS",
-      "contextDescription": "Het OS levert de huidige gebruiker, licentie, project en selectie. Lees die uit; haal ze nooit zelf op.",
+      "contextDescription": "Het OS levert de huidige gebruiker, workspace, project en selectie. Lees die uit; haal ze nooit zelf op.",
       "user": "Gebruiker",
-      "license": "Licentie",
       "project": "Project",
       "selectedTask": "Geselecteerde taak",
       "sbs": "SBS-code",
       "readOnly": "Project alleen-lezen",
-      "licenseAdmin": "Licentiebeheerder",
       "toolbarTitle": "Werkbalk",
       "toolbarDescription": "Deze app heeft de titelbalk van het OS ingesteld, het zoekveld aangezet en een menu-item toegevoegd.",
       "searchValue": "Waarde zoekveld:",
@@ -50,42 +52,70 @@
       "appStateButton": "{count} keer geklikt",
       "navigateTitle": "Navigatie",
       "navigateDescription": "Vraag het OS om te navigeren. De app wijzigt de bovenste URL nooit zelf.",
-      "toDashboard": "Naar dashboard"
+      "toDashboard": "Naar dashboard",
+      "title": "Shell",
+      "description": "Context, werkbalk, meldingen, kladblok, app-status en navigatie komen van ANT-OS.",
+      "workspace": "Workspace",
+      "workspaceAdmin": "Workspacebeheerder",
+      "supportSession": "Supportsessie",
+      "supportReadOnly": "Alleen lezen",
+      "supportActive": "Actief"
     },
     "tables": {
       "tab": "Tabellen",
-      "title": "Dynamische tabel",
+      "title": "Notities",
       "description": "Leest en schrijft de tabel {table} uit app-config.json.",
-      "newTitle": "Titel nieuwe notitie",
       "add": "Toevoegen",
-      "delete": "Notitie {title} verwijderen",
       "empty": "Nog geen notities.",
       "total": "{count} notities",
       "created": "Notitie toegevoegd.",
       "missingTitle": "Tabel {table} bestaat nog niet in dit project",
       "missingText": "Tabellen uit app-config.json worden aangemaakt wanneer de app in een project wordt geactiveerd. Een app die via de developer-URL is geopend, is nooit geactiveerd, dus de tabellen bestaan pas als je hier een gepubliceerde versie activeert, of de tabel aanmaakt voor ontwikkeling (activatie neemt die later over).",
       "createForDevelopment": "Tabel aanmaken voor ontwikkeling",
-      "tableCreated": "Tabel aangemaakt."
+      "tableCreated": "Tabel aangemaakt.",
+      "new": "Nieuwe notitie",
+      "listTitle": "Alle notities",
+      "search": "Notities zoeken",
+      "noMatches": "Geen notities gevonden voor deze zoekopdracht.",
+      "loadFailed": "De notities konden niet worden geladen.",
+      "columnTitle": "Titel",
+      "columnStatus": "Status",
+      "columnDue": "Deadline",
+      "status": {
+        "open": "Open",
+        "done": "Klaar"
+      },
+      "select": "Selecteren en linken",
+      "deselect": "Deselecteren",
+      "deleteAction": "Verwijderen",
+      "deleteTitle": "Notitie verwijderen",
+      "deleteBody": "\"{title}\" wordt voor iedereen in dit project verwijderd.",
+      "actionsFor": "Acties voor {title}"
     },
     "tasks": {
       "tab": "Taken",
       "title": "Open taken",
       "description": "Klik op een taak om die in het kladblok te openen. Wijzigingen van elders verschijnen hier direct.",
-      "licenseTask": "Licentietaak",
-      "openFlow": "Workflow van {title} openen",
-      "close": "Taak {title} sluiten",
-      "empty": "Geen open taken."
+      "openFlow": "Workflow openen",
+      "close": "Taak sluiten",
+      "empty": "Geen open taken.",
+      "listTitle": "Open taken",
+      "count": "{count} getoond",
+      "loadFailed": "De taken konden niet worden geladen.",
+      "columnTitle": "Taak",
+      "columnProject": "Project",
+      "workspaceTask": "Workspacetaak",
+      "open": "Openen in kladblok",
+      "actionsFor": "Acties voor {title}"
     },
     "files": {
       "tab": "Bestanden",
       "title": "Projectbestanden",
       "description": "Bestanden in de hoofdmap van het documentbeheer van het project. Klik op een bestand voor een voorbeeld.",
-      "pick": "Kies bestanden",
       "upload": "Uploaden",
       "uploaded": "{count} bestand(en) geüpload.",
       "empty": "Geen bestanden in de hoofdmap van het project.",
       "noUploadRight": "Je kunt hier niet uploaden: je hebt uploadrechten in dit project nodig en het project mag niet gearchiveerd zijn.",
-      "cancel": "Annuleren",
       "progress": "Uploadvoortgang",
       "uploadFailedSome": "Deze bestanden konden niet worden geüpload: {names}",
       "mode": {
@@ -93,19 +123,28 @@
         "local": "De laatste upload is uitgevoerd door deze app (deze ANT-OS-versie kan niet namens de app uploaden)."
       },
       "uploadFailedReason": "Upload kon niet starten: {reason}",
-      "errorTitle": "Uploadfout",
       "sdkTooOld": "De ANT SDK van deze app heeft geen OS-upload (comms.uploadDmsFiles). Werk {'@'}antcde/connect-ts en {'@'}antcde/vue-utils samen bij; herstart tijdens ontwikkeling de dev-server met `pnpm dev --force` zodat de gecachte kopie verdwijnt.",
       "hint": {
         "host": "Uitgevoerd door ANT-OS: de reden van de browser staat in de console van het ANT-OS-tabblad (context 'top'), niet in het frame van deze app.",
         "local": "Uitgevoerd door het frame van deze app ({origin}): deze ANT-OS kan niet namens de app uploaden, dus de CORS van de opslag geldt voor {origin}. De reden van de browser staat in de console van dit frame."
-      }
+      },
+      "listTitle": "Projectmap",
+      "count": "{count} bestanden",
+      "loadFailed": "De bestanden konden niet worden geladen.",
+      "columnName": "Naam",
+      "columnType": "Type",
+      "columnSize": "Grootte"
     },
     "triggers": {
       "tab": "Triggers",
       "title": "Trigger uitvoeren",
       "description": "De app noemt alleen de trigger. Inloggegevens blijven in de Vault en worden aan de serverkant toegevoegd.",
       "pick": "Trigger",
-      "run": "Uitvoeren"
+      "run": "Uitvoeren",
+      "runTitle": "Uitvoeren",
+      "placeholder": "Kies een trigger",
+      "empty": "Hier zijn nog geen triggers.",
+      "loadFailed": "De triggers konden niet worden geladen."
     },
     "signals": {
       "tab": "Signalen",
@@ -117,7 +156,9 @@
       "splitTitle": "Gesplitst scherm",
       "splitDescription": "Open een andere app naast deze.",
       "appTitle": "App-titel",
-      "openSplit": "Gesplitst openen"
+      "openSplit": "Gesplitst openen",
+      "title": "Signalen",
+      "description": "Praat met andere apps via een topic en open apps naast elkaar."
     }
   }
 }
