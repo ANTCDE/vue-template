@@ -9,7 +9,7 @@ An app for **ANT-OS**, a platform where many small web apps run inside one shell
 runs in an **iframe**. The shell (the "OS" or "host") owns:
 
 - the user session and the API token (the app holds none),
-- the current license → project → task context,
+- the current workspace → project → task context (a workspace is a `license` in the API),
 - the chrome: title bar, search, toasts, side panel ("notepad"), navigation,
 - the only realtime connection.
 
@@ -22,7 +22,7 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
 1. **Get everything from `injectContext()`.**
    `const { comms, i18n: { t } } = injectContext()` from `@/plugins/context`. Don't create a
    second comms client, i18n instance or API client.
-2. **Read context, don't fetch it.** The user, license, project, selected task and permissions
+2. **Read context, don't fetch it.** The user, workspace, project, selected task and permissions
    are in `comms.context` (derived in `useGlobalStore()`, `src/stores/app.store.ts`). Never
    call the API for them.
 3. **Every API call goes through `useApi(connect.<service>.<method>, initial)`.** One instance
@@ -34,24 +34,26 @@ TypeScript, Vuetify 4, UnoCSS, Vite, Vitest, pnpm.
    `comms.notifications.success|warning|info|error` for everything else; never build a
    snackbar.
 6. **Watch the context.** The iframe is not reloaded when the user switches project or
-   license. `watch(projectId, …, { immediate: true })`: reset state and cached ids, then
-   reload. Respect `projectReadOnly`.
+   workspace. `watch(projectId, …, { immediate: true })`: reset state and cached ids, then
+   reload. Respect `readOnly` (an archived project or a read-only support session).
 7. **Drive the OS chrome, don't rebuild it.** Title, search and menu go through
    `comms.toolbar`. Task details open with `comms.notepad.showTask`. Navigation, split screen,
    file preview and workflows go through `comms.signal(...)`.
 8. **Clean up subscriptions.** Every `signal.receive()` / `signal.with().receive()` returns a
    stop function; call it in `onScopeDispose`. One subscription per collection, not per row.
 9. **Upload files with `comms.uploadDmsFiles`.** The OS does the transfer. Never pass files through
-   `connect` (JSON-cloned) and don't hand-roll the presigned `PUT`. Don't use the component
-   library's `DmsFilePicker`: it is deprecated (moved to a private package) and uploads from your
-   frame. Preview with `signal({ openFilePreview })`.
+   `connect` (JSON-cloned) and don't hand-roll the presigned `PUT`. There is no public file
+   picker: build the UI and call `uploadDmsFiles`. Preview with `signal({ openFilePreview })`.
 10. **Credentials never live in the app or in tables.** Store them in the Vault, bind them to
     a trigger, and dispatch the trigger.
-11. **UI conventions:** UnoCSS utilities with the ANT tokens (`bg-ant-surface`,
-    `text-muted`, `border-ant`, …); no hex colours, no inline styles. Every control has an
-    accessible name (`aria-label` on icon buttons). `autocomplete="off"` +
-    `aria-autocomplete="none"` on selects and autocompletes. All text goes through `t()`, and
-    `en.json`, `nl.json` and `de.json` are updated together. Follow the behaviour rules in
+11. **UI conventions:** build screens from `@antcde/component-library` (the public root exports
+    only) and the ANT tokens, the way the ANT apps do: `AntTabs` for views, an `ant-page` with one page
+    head and one flat primary, `AntSectionCard` sections, `ant-table` lists with an `AntSearchField`
+    (`/` focuses it) and `AntActionMenu` row actions (also on right-click), `AntAsyncContent` +
+    `AntEmptyState` for loading, failed and empty, `AntDialogShell` dialogs with `AntField` forms. No hex
+    colours, inline styles or raw font sizes. Every control has an accessible name. All text goes
+    through `t()`, with `en.json`, `nl.json` and `de.json` updated together; in copy a license is a
+    "workspace". Follow the behaviour rules in
     [docs/ui-and-design.md](docs/ui-and-design.md#behaviour-rules): busy buttons, keep content on screen
     while reloading, reset dialogs as they open, 250 lines per component.
 12. **Keep the platform files.** `src/main.ts`, `src/plugins/context.ts` (the name `'appContext'`),
@@ -114,7 +116,7 @@ export const [provideContext, injectContext] = useSingleton<Context>('appContext
 ```ts
 export function useThings() {
   const { comms: { connect, notifications }, i18n: { t } } = injectContext()
-  const { projectId, projectReadOnly } = useGlobalStore()
+  const { projectId, readOnly } = useGlobalStore()
 
   const listApi = useApi(connect.tables.queryTables<Thing>, null)
   const createApi = useApi(connect.records.createRecord, null)
@@ -136,7 +138,7 @@ export function useThings() {
   }
 
   watch(projectId, () => { things.value = []; void load() }, { immediate: true })
-  return { things, isLoading: listApi.isLoading, canWrite: computed(() => !projectReadOnly.value), create }
+  return { things, isLoading: listApi.isLoading, canWrite: computed(() => !readOnly.value), create }
 }
 ```
 
@@ -155,6 +157,9 @@ export function useThings() {
 - Gate writes with `usePermissions` (`isProjectAdmin` or the grant). `user_permissions` alone
   misses admins.
 - `.with()` subscriptions are bound to the project at subscribe time: re-subscribe on switch.
+- Say `workspace` in app code: `context.workspace`, `scope: 'workspace'`, `isWorkspaceAdmin`,
+  `openFilePreview({ workspaceId })`. The `license` names are deprecated until connect-ts 0.5.0; the API
+  itself (`licenseId` arguments, `connect.licenses`, `license.*` permission ids, the manifest) keeps `license`.
 - Preferences: `useAppStorage(comms, key, default)`, not `useLocalStorage`: in the sandbox `localStorage` is
   gone on reload (docs/sandbox.md). Third-party calls: `comms.externalFetch`. Camera: `comms.captureMedia`.
 - `connect.triggers` / `connect.vault` / `connect.files` don't exist: use
@@ -175,4 +180,4 @@ pnpm build        # dist/app.zip, which goes to the App Store
 
 Before finishing: all three translation files updated, versions bumped together if
 releasing, no `as` casts on API data, subscriptions cleaned up, write controls respect
-permissions and `projectReadOnly`.
+permissions and `readOnly`.

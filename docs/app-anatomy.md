@@ -21,20 +21,21 @@ package.json               Keep "version" equal to app-config.json "version"
 CHANGELOG.md / README.md   Bundled into the build and shown in the App Store
 vite.config.ts             createAntViteConfig(import.meta.url)       ← keep
 uno.config.ts              createAntUnoConfig()                       ← keep
-vitest.config.ts           createAntVitestConfig(import.meta.url)     ← keep
+vitest.config.ts           createAntVitestConfig(import.meta.url, …)  ← keep (inlines the component library)
 src/
   main.ts                  createApp → i18n → vuetify → provideContext → mount   ← keep
-  App.vue                  <v-app> with OS-synced theme; renders the example tabs
+  App.vue                  <v-app> with OS-synced theme; AntTabs over the example views
   plugins/
     context.ts             provideContext / injectContext: comms + i18n + colorMode  ← keep
     vuetify.ts             createAntVuetify()                         ← keep
   stores/
-    app.store.ts           useGlobalStore(): licenseId, projectId, scope, permissions
+    app.store.ts           useGlobalStore(): workspaceId, projectId, readOnly, scope, permissions
   lang/
     language.ts            createI18n; translations auto-discovered
     translations/          en.json, nl.json, de.json, always edited together
   examples/                One folder per capability; delete what you don't need
     index.ts               The tab list
+    _shared/               ExamplePage (ant-page + page head), ScopeNotice (nothing selected yet)
     shell/  tables/  tasks/  files/  triggers/  signals/
 tests/
   app.test.ts              testAppSetup(): the app is wired to ANT-OS correctly
@@ -83,7 +84,7 @@ const { connect, context, signal, notifications, toolbar, notepad } = comms
    or project.
 3. Call the API with `useApi(connect.<service>.<method>, initial)`. See
    [calling-the-api.md](calling-the-api.md).
-4. Watch `projectId` (or `licenseId`) and reset your state when it changes.
+4. Watch `projectId` (or `workspaceId`) and reset your state when it changes.
 5. Add every user-facing string to `en.json`, `nl.json` and `de.json`.
 6. Register the tab in `src/examples/index.ts`, or route to it yourself.
 
@@ -93,7 +94,7 @@ entries in `src/examples/index.ts`. Delete the `TEMPLATE_NOTES` table and the
 
 ## Growing past the examples
 
-The examples keep one composable and one component per folder. A real app has several screens; the
+The examples keep one composable and a few components per folder. A real app has several screens; the
 ANT apps all lay out `src/` the same way:
 
 ```

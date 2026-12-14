@@ -119,6 +119,7 @@ await saveApi.execute({ id: task.id, type: { key: 'inspection', inspector: userI
 | `tasks.getTaskTree(taskId)` | Full subtree of a workflow |
 | `tasks.setTaskRelation(sourceId, { target_id, mode: 'CREATE', type: 'BLOCKED_BY', lag_days })` | Dependency between tasks (`BLOCKED_BY`, `NON_BLOCKING`, `CONDITIONAL`) |
 | `tasks.getTaskRelations(taskId)` | A task's relations |
+| `tasks.getTaskReferences(taskId)` | The table rows whose task reference column points at the task: per column its table, the count and the first 25 rows. Only tables and rows the user may read |
 | `tasks.clone(templateId, { license, project, parent?, is_template: false, start_date? })` | Apply a template |
 | `tasks.listVersions` / `publishVersion` / `checkForUpdates` / `versionDiff` / `syncToLatestVersion` | Template versioning. `useTemplateVersioning(connect)` from `@antcde/vue-utils` wraps all of them |
 | `tasks.getInstances(templateId)` / `pushSync(templateId, ids)` | Instances of a template, and pushing updates to them |
@@ -149,7 +150,8 @@ anyone has changed it since it was made from the series.
 
 A workflow template can contain another template as one node, pinned to a version of it (a **linked
 subflow**). A template built from such nodes is a **plan**; applying it to a project makes each node a
-phase.
+phase. A plan's template root has `is_plan: true` (set it on create or update); its direct children are
+the phases.
 
 | Call | Purpose |
 |---|---|

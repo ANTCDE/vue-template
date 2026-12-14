@@ -4,7 +4,7 @@
 the user kept as a `File`, or `null` when they cancel. It works in the sandbox, where the browser refuses
 `getUserMedia()`. Declare `camera` (and `microphone` for audio or sound in video) in `browser_permissions`.
 
-> Needs the SDK release after connect-ts 0.4.51. Feature-detect: an older ANT-OS rejects with a `TypeError`.
+> Needs connect-ts 0.4.54 or later. Feature-detect: an older ANT-OS rejects with a `TypeError`.
 
 ## Rules
 

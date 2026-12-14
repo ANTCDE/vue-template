@@ -30,22 +30,26 @@ flowchart LR
 - The OS holds the only realtime (websocket) connection and relays events to apps as
   **signals**. See [signals-and-realtime.md](signals-and-realtime.md).
 
-## License → project → task
+## Workspace → project → task
 
-Everything in ANT lives inside a hierarchy, and the OS tracks the user's current position in it:
+Everything in ANT lives inside a hierarchy, and the OS tracks the user's current position in it.
+A **workspace** is what the API calls a **license**: the UI and the app-facing SDK say workspace
+(`context.workspace`, `scope: 'workspace'`); the API, permission ids and the manifest keep `license`
+(`licenseId` parameters, `license.*` permissions, `"context": "license"`). The `license` names in the SDK
+still work but are deprecated until connect-ts 0.5.0. In copy, a license plan is a **Plan**.
 
 | Level | What it is | In `comms.context` |
 | --- | --- | --- |
-| **License** | An organisation's account: users, roles, apps, license-wide data | `license` |
-| **Project** | A unit of work within a license: its own members, files, tables, tasks | `project` (may be `null`) |
-| **Task** | A unit of work in a project or license; tasks nest into workflows | `selectedTask`, `notepadTask` |
+| **Workspace** | An organisation's account: users, roles, apps, workspace-wide data | `workspace` |
+| **Project** | A unit of work within a workspace: its own members, files, tables, tasks | `project` (may be `null`) |
+| **Task** | A unit of work in a project or workspace; tasks nest into workflows | `selectedTask`, `notepadTask` |
 | **SBS** | A location/breakdown code inside a project | `sbs` |
 
-- A change at one level **clears everything below it**: switching license clears the
+- A change at one level **clears everything below it**: switching workspace clears the
   project, switching project clears the task.
 - The app is **not reloaded** when the user switches project. Watch the context and reset
   your state. Every example in `src/examples/` does this.
-- Some apps work at license level, some need a project. Show a clear notice when what you need
+- Some apps work at workspace level, some need a project. Show a clear notice when what you need
   isn't selected (`src/examples/_shared/ScopeNotice.vue`).
 - An archived project stays selectable but is **read-only**: `context.projectReadOnly` is
   `true` and the API refuses writes. Disable write controls up front.

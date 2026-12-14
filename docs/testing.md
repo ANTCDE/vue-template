@@ -36,10 +36,14 @@ data) are the cheapest wins.
 ```ts
 import { createAntVitestConfig } from '@antcde/component-library/test/vitest'
 
-export default createAntVitestConfig(import.meta.url)
+export default createAntVitestConfig(import.meta.url, {
+  // Components from the package root import Vuetify's CSS, which Node can't load: let Vite transform it.
+  test: { server: { deps: { inline: ['@antcde/component-library'] } } },
+})
 ```
 
-The factory gives you:
+Without that override, any test that loads a component importing `Ant*` from the package root fails with
+`Unknown file extension ".css"`. The factory gives you:
 - a happy-dom environment
 - the `@` alias
 - the same auto-imports as the app

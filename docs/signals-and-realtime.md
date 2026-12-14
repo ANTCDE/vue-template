@@ -132,7 +132,7 @@ onScopeDispose(() => stop())
 | `type` | A platform type: `user`, `license`, `project`, `task`, `projectTask`, `userProjectTask`, `sbs`, `table`, `column`, `dmsFile`. Any other string is an **app-defined resource type** |
 | `id` | Only changes to this one entity. Omit to receive the whole type within the scope |
 | `actions` | Defaults to `created`, `updated`, `deleted`, `trashed`, `restored`. Custom verbs are allowed |
-| `scope` | `['project']`, `['license']` or both (the default) |
+| `scope` | `['project']`, `['workspace']` or both (the default). `'license'` still works, deprecated |
 
 Choosing the type:
 
@@ -194,10 +194,10 @@ const stop = signal.receive((s) => {
 
 - **Names** use letters, digits, `-` and `_` (no dots). Prefix them with your app,
   `<app>-<event>` (`acme-site-selected`), so different apps' topics don't collide. **Scope** is `project` (default) or
-  `license`.
+  `workspace` (`license` in the manifest; `'license'` in code is deprecated).
 - **A `project` topic needs a selected project.** Without one, the OS has no project channel, so the
-  message only reaches apps in the same browser tab. Apps that work at license level should
-  publish with `scope: 'license'`.
+  message only reaches apps in the same browser tab. Apps that work at workspace level should
+  publish with `scope: 'workspace'`.
 - **The sender never receives its own message.**
 - **Delivery:** a message goes to the other apps open in the same browser tab, and to other
   tabs and users subscribed to the topic. The OS joins a tab to a topic's cross-tab channel

@@ -1,54 +1,107 @@
 # UI and design
 
-> **TL;DR** Your app is one pane inside ANT-OS. The OS owns the chrome; you style the content with
-> ANT tokens (UnoCSS first, Vuetify for complex controls), name every control, and translate every string.
+> **TL;DR** Your app is one pane inside ANT-OS and should look like the rest of it. Build screens from the
+> shared vocabulary in `@antcde/component-library` (`Ant*` components and `ant-*` classes) and the ANT
+> tokens, Vuetify only for controls with real behaviour; name every control and translate every string.
 > **Use when** building or reviewing any screen, choosing a component, or adding user-facing text.
 
 ## Rules
 
-- **Don't rebuild the chrome.** The OS already renders the title bar, search box, toasts, notepad and
+- **Don't rebuild the chrome.** The OS already renders the title bar, app-wide search, toasts, notepad and
   navigation. Drive them through `comms` (see [shell-integration.md](shell-integration.md)): no app-local
-  header, search field or snackbar.
+  toolbar or snackbar. A search that filters one list sits in that list's header (below).
 - **Use the factories.** `createAntVuetify()` (Vuetify), `createAntUnoConfig()` (UnoCSS) and
-  `createAntViteConfig(import.meta.url)` (Vite) give you the ANT themes, tokens and CSS layer order.
-  Pass overrides to them instead of hand-rolling a config.
-- **UnoCSS first, Vuetify for complex primitives.** Use utilities and ANT tokens for layout, spacing,
-  typography and colour. Use Vuetify (or the `Ant*` components below) for controls with behaviour:
-  selects, dialogs, menus, data tables.
-- **Use tokens, never raw colours.** Don't write hex colours, inline `style`, or `<style>` blocks for
-  anything a token or utility covers. Tokens follow the theme, so dark mode works for free.
+  `createAntViteConfig(import.meta.url)` (Vite) give you the ANT themes, tokens, shortcuts and the CSS layer
+  order. Don't import `layer-order.css` or fonts yourself; pass overrides to the factories instead.
+- **The library first.** If `@antcde/component-library` has it, use it rather than redrawing it. Then
+  Vuetify for behaviour (`v-menu`, `v-tooltip`, `v-data-table*`, `v-pagination`), then plain HTML with
+  `ant-*` classes and UnoCSS utilities. A `<style>` block is the last resort.
+- **Tokens, never raw values.** No hex colours, Tailwind palette names (`bg-blue-500`), `style=""`, raw
+  font sizes (`text-[13px]`), Vuetify typography classes (`text-h6`), `elevation-*` or one-off radii. Tokens
+  follow the theme, so dark mode works for free.
 - **Theme from `colorMode.isDark`.** The raw colour mode can be `'auto'`, which is not a Vuetify theme:
 
   ```ts
   const { colorMode } = injectContext()
   const theme = computed(() => colorMode.isDark.value ? 'dark' : 'light') // <v-app :theme="theme">
   ```
-- **Give every interactive control an accessible name.** Icon-only buttons need `aria-label`. A
-  tooltip is not a name.
-- **Turn off browser autofill on pickers.** Put `autocomplete="off"` and `aria-autocomplete="none"` on
-  every `v-select`, `v-autocomplete` and `v-combobox`.
-- **Translate every user-facing string** with `t()`, and keep `en`, `nl` and `de` in step.
+- **Give every interactive control an accessible name.** Icon-only buttons need `aria-label`; a menu
+  activator too. A tooltip is not a name.
+- **Translate every user-facing string** with `t()`, and keep `en`, `nl` and `de` in step. Sentence case;
+  buttons are verbs. In copy a license is a **workspace** and its plan a **Plan**.
 - **Keep components small.** 250 lines at most for a component, composable or store; start splitting
   at 200. See [app-anatomy.md](app-anatomy.md#growing-past-the-examples) for where the pieces go.
 
 ## Canonical pattern
 
-Every example tab follows the same shape (`src/examples/*/`): layout and spacing with UnoCSS utilities and
-ANT tokens, Vuetify only for real controls, every control named, every string translated.
+The app's views are `AntTabs` under the OS toolbar (`src/App.vue`); each view is an `ant-page` with one page
+head and sections (`src/examples/*/`, through `_shared/ExamplePage.vue`):
 
 ```vue
-<div class="flex flex-col gap-6 p-6">
-  <ExampleSection :title="t('notes.title')" :description="t('notes.description')">
-    <v-list density="compact" border rounded>
-      <v-list-item v-for="note in notes" :key="note.id" :title="note.title">
-        <template #append>
-          <v-btn icon="mdi-delete-outline" variant="text" size="small" :aria-label="t('notes.delete', { title: note.title })" @click="remove(note)" />
-        </template>
-      </v-list-item>
-    </v-list>
-  </ExampleSection>
-</div>
+<v-main class="flex flex-col h-screen bg-ant-surface">
+  <AntTabs v-model="view" :tabs="views" :aria-label="t('app.views')" :panel-id="id => `panel-${id}`" />
+  <div :id="`panel-${view}`" role="tabpanel" class="flex-1 min-h-0 overflow-y-auto relative">
+    <main class="ant-page">
+      <header class="ant-page-head">
+        <div>
+          <h1 class="ant-page-title m-0">{{ t('notes.title') }}</h1>
+          <p class="ant-page-sub">{{ t('notes.sub') }}</p>
+        </div>
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" :text="t('notes.new')" @click="open = true" />
+      </header>
+      <AntSectionCard padding="flush">
+        <template #title>{{ t('notes.all') }}</template>
+        <template #action><AntSearchField v-model="search" … /></template>
+        <AntAsyncContent :ready :has-data="notes.length > 0" :busy="isLoading" :error="failed ? t('notes.loadFailed') : null" @retry="load">
+          <AntEmptyState v-if="!notes.length" compact icon="mdi-note-outline" :title="t('notes.empty')" />
+          <NotesTable v-else :notes />
+        </AntAsyncContent>
+      </AntSectionCard>
+    </main>
+  </div>
+</v-main>
 ```
+
+- **One flat primary per view and per dialog**, in the page head on the right. Everything else is `variant="tonal"`
+  or `"text"`; `size="small"` in section headers and rows.
+- **Width:** `ant-page` (centred, 1320px). A view that is a workspace rather than a page (canvas, list with a
+  side panel) runs full width instead. Never a per-app `max-w-[…]`.
+- An in-view switch is `AntTabs variant="tray"`; narrowing a list is `AntFilterChips` or `AntFilterSelect`.
+
+## Lists and tables
+
+Up to about 100 rows: a plain `ant-table` in a flush `AntSectionCard` (`src/examples/tables/_NotesTable.vue`).
+Larger, sortable or selectable: `v-data-table-server` or `v-data-table-virtual` with `density="compact"`.
+
+- **Header:** the count as the section subtitle, the search and filters in `#action`.
+- **Search:** `AntSearchField` with `shortcut-label="/"`; pressing `/` anywhere but in a field focuses it
+  (`onKeyStroke('/', …)` calling the field's exposed `focus()`). On a phone use the OS toolbar search.
+- **Rows:** `ant-table__row`; a click opens the item; the selected row is `bg-primary/5`. Identifiers in
+  `font-mono`, numbers right-aligned with `ant-num`, status as `AntStatusPill small`, dates with `formatDate`.
+- **Row actions:** `AntActionMenu` in the last cell (`@click.stop` on the cell, a `trigger-label` naming the
+  row). Right-click on the row opens **the same items** at the pointer: a `v-menu :target="[x, y]"` holding
+  `ant-pill-menu` / `ant-pill-menu__item` buttons. Build both from one `items(row)` function. A destructive
+  item is `danger` with a `divider` above it.
+- **States:** `AntAsyncContent` around the table (blocking placeholder, refresh bar, error with retry), and
+  `AntEmptyState compact` in place of the table once a read succeeded with no rows.
+
+## Dialogs
+
+`AntDialogShell` always, never `v-dialog` + `v-card` + a coloured toolbar. Width 460 for a confirm, 540 (the
+default) for a short form, 680–720 for a form with sections; `fullscreen` and `clear-dock` on a phone.
+
+```vue
+<AntDialogShell v-model="open" :width="460" :title="t('notes.deleteTitle')" :busy :persistent="busy" :close-label="t('common.close')">
+  <p class="ant-body m-0">{{ t('notes.deleteBody', { title }) }}</p>
+  <template #actions>
+    <v-btn variant="text" :disabled="busy" :text="t('common.cancel')" @click="open = false" />
+    <v-btn color="error" variant="flat" :loading="busy" :disabled="busy" :text="t('notes.delete')" @click="confirm" />
+  </template>
+</AntDialogShell>
+```
+
+Fields are `AntField` around `AntInput` / `AntSelect` / `AntNumberField`, never outlined `v-text-field`s.
+A destructive confirm says what will be lost and uses `color="error"`. Busy and reset rules: below.
 
 ## Design tokens (UnoCSS)
 
@@ -56,79 +109,71 @@ ANT tokens, Vuetify only for real controls, every control named, every string tr
 
 | Token | Use for |
 |---|---|
-| `bg-ant-surface` | Card and panel surfaces (the theme's surface colour) |
-| `bg-ant-panel` | A subtly tinted area on a surface |
-| `bg-ant-inset` | Recessed areas: code blocks, wells, inputs |
+| `bg-ant-surface` | The page background, sections and cards |
+| `bg-ant-panel` | Bands and table headers (a see-through tint) |
+| `bg-ant-panel-solid` | The same, opaque: sticky table headers |
+| `bg-ant-inset` | Recessed areas: code blocks, wells, tracks |
 | `bg-ant-hover` | Hover state on rows and list items |
-| `text-heading` | Titles, primary text |
-| `text-body` | Regular text |
-| `text-muted` | Secondary text, captions |
-| `text-disabled` | Disabled text |
-| `border-ant` | Borders, used together with `border` / `border-b` / … |
+| `text-heading` / `text-body` / `text-muted` / `text-disabled` | Text at 100 / 70 / 50 / 38% |
+| `border-ant` | The hairline, with `border` / `border-b` / … It is the elevation: no shadows on cards |
 
-`dark:` variants work against Vuetify's `.v-theme--dark`, and the breakpoints match Vuetify's. Vuetify
-theme colours are available as utilities too (`bg-primary/8`, `text-primary`). The config also ships
-ready-made shortcuts (`ant-section`, `ant-pill`, `ant-info-box`, `ant-warning-box`, `ant-page-title`,
-`ant-icon-button`, …), which are worth reading in `node_modules/@antcde/component-library/lib/build/uno.shortcuts.ts` before you
-invent your own.
-
-```vue
-<section class="ant-section">
-  <div class="ant-section__header">
-    <h3 class="text-heading text-sm font-semibold">{{ t('settings.title') }}</h3>
-  </div>
-  <p class="ant-section__row text-muted text-sm">{{ t('settings.hint') }}</p>
-</section>
-```
+Type has one scale, set by role: `ant-page-title`, `ant-page-sub`, `ant-section-title`, `ant-body` (13px,
+paragraphs and cells), `ant-meta` (12px, counts and timestamps), `ant-fine`, `ant-overline`. `primary` is
+for the main action, links, selection and focus; `success` / `warning` / `error` / `info` only inside
+status pills and `ant-info-box` / `ant-warning-box` / `ant-error-box`. `dark:` variants and Vuetify's
+breakpoints work as usual. Read the shortcuts in
+`node_modules/@antcde/component-library/lib/build/uno.shortcuts*.ts` before inventing your own. Mind the
+radius: `rounded-xl` is 24px in this config; write steps explicitly (`rounded-[12px]`).
 
 ## Components from `@antcde/component-library`
 
-Import them by name from the package root. Prefer them over a hand-built equivalent, because they
-already follow the tokens and the accessibility rules.
+Import them by name from the package root. Only the root exports are public; anything an ANT app imports
+from `@antcde/internal-components` is private and not available to you.
 
-**Form primitives** (the current field idiom):
-- `AntField`: a label plus hint around any control.
-- `AntInput`, `AntNumberField`, `AntSelect`, `AntMultiSelect`, `AntToggle`, `AntOptionPicker`: inputs.
-- `AntRadioCards`, `AntCheckboxCards`: single or multiple choice shown as cards.
+**Layout and state:**
+- `AntTabs`: the app's views (`line`) or an in-view switch (`tray`). Items `{ value, label, icon?, count?, attention?, disabled? }`;
+  pass `aria-label` and `panel-id`. The `#end` slot holds a view's action at the far end of the bar.
+- `AntSectionCard`: a section (`#title`, `#subtitle`, `#action`; `padding="flush"` for tables and lists).
+- `AntAsyncContent`: wraps fetched content. Props `ready`, `has-data`, `busy`, `error`, `@retry`. Get `ready`
+  from `useLoadedFlag(isLoading, () => key, { hasData })` (`@antcde/vue-utils`), keyed on what makes the data re-read.
+- `AntEmptyState` (`title`, `body`, `icon`, `compact`, `#actions`), `AntLoadingState`, `AntLoadingBar`.
+
+**Fields and forms:**
+- `AntField`: a label plus hint and error around any control.
+- `AntInput`, `AntNumberField`, `AntSelect` (searches past 8 options; `variant="pill"` in panels),
+  `AntMultiSelect`, `AntToggle`, `AntOptionPicker`, `AntSearchPicker` (add from a long or remote list).
+- `AntRadioCards`, `AntCheckboxCards`: choices shown as cards.
 - `AntSearchField`, `AntFilterChips`, `AntFilterSelect`: search and filtering.
-- `AntSectionCard`, `AntPanelSection`: grouping a form into sections.
-- `AntSaveBar`: the floating "unsaved changes" bar with save and discard.
-- `AntDialogShell`: standard dialog chrome (title, body, `actions` slot, `busy`). `fullscreen` gives the
-  phone form: edge to edge, sliding up; add `clear-dock` to keep the bottom 80px free for the OS dock.
-- `AntHintBanner`, `AntHintTip`: inline guidance.
-- `AntNoticeAlert`: an inline notice (`type` error, warning, info or success, with `headline`, `body`
-  and an `action` slot), for a failed refresh or a state the user should know about.
-- `AntStatusPill`: a status badge. Its tone is one of the `PillTone` values.
-- `AntActionMenu`: an overflow menu of actions.
+- `AntPanelSection`: grouping a form into sections. `AntSaveBar`: the floating "unsaved changes" bar.
+- `AntDialogShell`: dialog chrome (title, body, `actions` slot, `busy`).
 
-**Other components and helpers:**
-- `AntBottomSheet`: a bottom sheet with detents (`peek`, `half`, `full` or a pixel height), drag to
-  resize and a scrim. The system Back gesture closes it (`close-on-back`, on by default).
-- `useSheetHistory(open)`: the same Back-closes-it behaviour for an overlay of your own, such as a
-  fullscreen dialog on a phone.
-- `RichTextEditor`: rich text with mentions.
-- `BaseDeleteDialog`: a delete confirmation.
-- `formatBytes(bytes)`: a file size for display (1 KB = 1024 B; `null` prints an em dash).
+**Feedback and actions:**
+- `AntHintBanner`, `AntHintTip`: inline guidance. `AntNoticeAlert`: a state the user must act on.
+- `AntStatusPill`: a status in words and colour (`PillTone`).
+- `AntActionMenu`: an overflow menu of actions (`items`, `trigger-label`, `@select`).
+
+**Other:**
+- `AntBottomSheet`: a bottom sheet with detents; the system Back gesture closes it. `useSheetHistory(open)`
+  gives your own overlay the same Back behaviour.
+- `RichTextEditor`: rich text with mentions. `BaseDeleteDialog`: a delete confirmation.
+- `formatBytes(bytes)`: a file size for display.
 - `AntTourZone`: highlights a region while the OS tour is running. Connect it with
   `useAppTourMode().connectContext(comms.context)` (exported by `@antcde/vue-utils`, and re-exported by
   the component library).
 
-**Deprecated exports.** The package root still exports components that serve one ANT feature (labels,
-permissions, task flows, plan limits, triggers, the file picker) and older `Base*` components. They are
-marked `@deprecated` in the types, have moved to a private package or are unused, and disappear in the
-next minor: `StackedLabels`, `BulkLabelsMenu`, `GlobalLabelBadge`, `LabelsMenuCard`, `DmsFilePicker`,
-`PermissionCard`, `TaskFlow`, `BaseLimitedButton`, `BaseConfirmDialog`, `AntScopePanel`,
-`AntResourceTile`, `AntColumnMapRow` and others. Don't use them; your editor strikes them through. For
-uploads use `comms.uploadDmsFiles` ([capabilities/files-dms.md](capabilities/files-dms.md)); for labels,
-see [capabilities/labels-sbs.md](capabilities/labels-sbs.md).
+**Removed in 0.2.0.** The components that serve one ANT feature (labels, permissions, task flows, plan
+limits, usage, triggers, the file picker: `StackedLabels`, `DmsFilePicker`, `PermissionCard`, `TaskFlow`,
+`BaseLimitedButton`, `UsagePanel`, …) moved to a private package. Build that UI from the API instead; for
+uploads use `comms.uploadDmsFiles` ([capabilities/files-dms.md](capabilities/files-dms.md)), for labels see
+[capabilities/labels-sbs.md](capabilities/labels-sbs.md).
 
 **Bundle size.** The library doesn't mark itself side-effect free yet, so the first component you
-import pulls in the whole library (several hundred kB, including the rich-text editor). That cost is
-worth paying for a real form built from `Ant*` primitives. For a single dialog or button, a plain
-Vuetify component is lighter. Check `pnpm build` output after adding the first import.
+import pulls in the whole library (several hundred kB, including the rich-text editor). In tests, the
+template's `vitest.config.ts` inlines the package so its Vuetify CSS imports resolve.
 
-**Superseded:** `BaseAntInput` and `BaseAntDatePicker` still exist but are deprecated for new code
-(`SUPERSEDED_FIELD_COMPONENTS`). Use the `Ant*` primitives, and don't mix the two idioms in one form.
+**Superseded:** the remaining `Base*` components (`BaseAntInput`, `BaseAntDatePicker`, `BaseAntButton`,
+`BaseAntCard`, `BaseDialog`, `BaseConfirmDialog`, `BaseAntLoading`, …) are marked `@deprecated` and go in a
+later minor. Use the `Ant*` components, and don't mix the two idioms in one form.
 
 ## What the Vite factory gives you
 
@@ -146,6 +191,8 @@ Vuetify component is lighter. Check `pnpm build` output after adding the first i
 - **Icons:** Vuetify components take icon names like `mdi-check`.
 - **Translations:** every file in `src/lang/translations/` is compiled into the `messages` import that
   `src/lang/language.ts` passes to `createI18n`. Adding `fr.json` adds French.
+- **CSS layer order:** injected into the page head, so Vuetify, UnoCSS and the ANT shortcuts cascade in
+  the right order. Nothing to import.
 - **Generated files:** `auto-imports.d.ts`, `components.d.ts` and `.eslintrc-auto-import.json` are
   generated by `pnpm dev` / `pnpm build` and are git-ignored.
 
@@ -161,8 +208,8 @@ The ANT apps hold themselves to these. Users notice when an app doesn't.
   :disabled="busy">`). A click that only opens a dialog or navigates needs none of this.
 - **Keep content on screen while reloading.** Show a blocking placeholder only when nothing has ever been
   read for this view. A refetch, a tab switch or a failed refresh keeps what is there, with a progress bar
-  or the control's own loading state; report a failed refresh inline above the kept content
-  (`AntNoticeAlert`). Only switching to another entity, such as another project, may drop the data.
+  or the control's own loading state; report a failed refresh inline above the kept content.
+  `AntAsyncContent` does all of this when you pass it `ready`, `has-data`, `busy` and `error`. Only switching to another entity, such as another project, may drop the data.
   - Gate a blocking spinner on `isLoading && !hasData`, never on `isLoading` alone.
   - Don't set the list to `[]` at the start of a fetch, or in its `catch`.
   - Show "nothing here" only after a read **succeeded**. The first frame has neither data nor
@@ -198,10 +245,12 @@ The ANT apps hold themselves to these. Users notice when an app doesn't.
 
 ## Don't
 
-- Don't build a toolbar, search box or toast inside the app.
+- Don't build a toolbar, app-wide search box or toast inside the app.
 - Don't write hex colours or inline `style`, and don't override Vuetify colours per component.
+- Don't use `v-card` as a panel, `v-chip` for a status, `v-empty-state`, outlined `v-text-field` forms or a
+  bare `v-select`. If you do need `v-autocomplete`, give it `autocomplete="off"` and `aria-autocomplete="none"`.
 - Don't use `:theme="colorMode"` directly, since it can be `'auto'`.
-- Don't use `BaseAntInput` or `BaseAntDatePicker` in new forms, or any export marked `@deprecated`.
+- Don't use a `Base*` component in new code, or any export marked `@deprecated`.
 - Don't empty a list or a dialog while it reloads or closes.
 - Don't ship a control without an accessible name, or a string without a translation.
 

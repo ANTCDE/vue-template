@@ -4,7 +4,7 @@
 working, but it has no cookies or saved browser storage of its own, third-party services see no origin, and the
 camera goes through ANT-OS. Build for that from the start: it costs nothing when the app is not sandboxed.
 
-> Needs the SDK release after connect-ts 0.4.51 / vue-utils 0.2.46. The sandbox itself is behind the platform's
+> Needs connect-ts 0.4.54 / vue-utils 0.2.49 or later. The sandbox itself is behind the platform's
 > `app_isolation` feature flag, which is rolled out per environment.
 
 ## Who is sandboxed

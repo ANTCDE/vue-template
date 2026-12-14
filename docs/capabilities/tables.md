@@ -95,6 +95,19 @@ Other per-table query options:
 - `includeUserColumn: 'column_name'` resolves a user column.
 - `groupBy` groups the rows; together with `aggregates` it computes one total per group (below).
 
+**Reference columns.** A `uuid` column with a `reference` comes back as a `ReferenceCell`
+(`{ _ref, _display }`). Add `join: { columns: [...] }` to the query column to get the target's fields
+in the same cell. For a task reference those are `TaskReferenceFields` (`title`, `status`,
+`description`, `due`, `is_template`):
+
+```ts
+columns: ['title', { name: 'task', join: { columns: [{ name: 'title' }, { name: 'status' }] } }]
+// row.task: ReferenceCell<TaskReferenceFields> → row.task.title
+```
+
+The other way round, `tasks.getTaskReferences(taskId)` lists the rows that point at a task
+([tasks-and-workflows.md](tasks-and-workflows.md#more-operations)).
+
 ### Totals and counts (`aggregates`)
 
 The server aggregates. Add `aggregates` to a table query and the response carries one row per group

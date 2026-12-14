@@ -216,7 +216,7 @@ const weather = axios.create({ adapter: 'fetch', env: { fetch: comms.externalFet
 ```
 
 Only `https`, only declared hosts (exact match), never an ANT host, never with cookies, no redirects, at most
-25 MB per response and 30 seconds per call. Needs the SDK release after connect-ts 0.4.51.
+25 MB per response and 30 seconds per call. Needs connect-ts 0.4.54 or later.
 
 ## Apps hosted outside the OS proxy
 

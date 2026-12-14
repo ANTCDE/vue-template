@@ -8,16 +8,17 @@
 ## Concepts
 
 - **Two levels:**
-  - `context.value.license.user_permissions` and `.user_is_admin`
+  - `context.value.workspace.user_permissions` and `.user_is_admin`
   - `context.value.project.user_permissions` and `.user_is_admin`
 
   Both permission maps are `Record<permissionName, boolean>`. Roles are listed in `user_roles`.
   **The maps hold role grants only.** An admin without a role sees `false` in them, so never check
   `user_permissions` directly. Use the `usePermissions` helpers below, which add the admin rights.
-- **Global admin.** `context.value.user.is_admin` marks a platform administrator.
+- **No global admin.** `isGlobalAdmin` is deprecated and always `false`; use `isWorkspaceAdmin` or
+  `isProjectAdmin`. The `isLicense*` / `hasLicense*` names are deprecated aliases of the `Workspace` ones.
 - **Admin bypass.** These are the rules in `usePermissions` (published `@antcde/vue-utils`):
-  - A global admin or a license admin passes every `hasLicense*` and `hasProjectPermission` check.
-  - `isProjectAdmin` is true for the project's own admin **and** for a license admin.
+  - A workspace admin passes every `hasWorkspace*` and `hasProjectPermission` check.
+  - `isProjectAdmin` is true for the project's own admin **and** for a workspace admin.
   - `hasProjectPermission` does **not** include the project's own admin. When a project admin
     should pass, check `isProjectAdmin || hasProjectPermission(…)` yourself.
 - **Resource-level permissions.** Some resources carry their own:
@@ -58,9 +59,9 @@ The template exposes `permissions` once, from `src/stores/app.store.ts`:
 const permissions = usePermissions(context) // context = injectContext().comms.context
 
 // anywhere
-const { permissions, projectReadOnly } = useGlobalStore()
+const { permissions, readOnly } = useGlobalStore()
 const canConfigureTriggers = computed(() =>
-  !projectReadOnly.value
+  !readOnly.value
   && (permissions.isProjectAdmin.value || permissions.hasProjectPermission('triggers.configure')))
 ```
 
@@ -72,12 +73,11 @@ const canConfigureTriggers = computed(() =>
 
 | Member | Type | Meaning |
 |---|---|---|
-| `isGlobalAdmin` | `ComputedRef<boolean>` | Platform administrator |
-| `isLicenseAdmin` | `ComputedRef<boolean>` | Admin of the selected license |
-| `isProjectAdmin` | `ComputedRef<boolean>` | Admin of the selected project, or a license admin |
-| `hasLicensePermission(name)` | `boolean` | License permission (admins pass) |
-| `hasLicenseRole(roleName)` | `boolean` | Holds a license role with this name (admins pass) |
-| `hasProjectPermission(name)` | `boolean` | Project permission (global and license admins pass) |
+| `isWorkspaceAdmin` | `ComputedRef<boolean>` | Admin of the selected workspace |
+| `isProjectAdmin` | `ComputedRef<boolean>` | Admin of the selected project, or a workspace admin |
+| `hasWorkspacePermission(name)` | `boolean` | Workspace permission, a `LicensePermission` name (admins pass) |
+| `hasWorkspaceRole(roleName)` | `boolean` | Holds a workspace role with this name (admins pass) |
+| `hasProjectPermission(name)` | `boolean` | Project permission (workspace admins pass) |
 | `hasProjectRole(roleName)` | `boolean` | Holds a project role with this name (all admins pass) |
 
 ## Permission names (typed in the published SDK)

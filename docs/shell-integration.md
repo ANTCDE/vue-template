@@ -57,9 +57,10 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 | Field | Meaning |
 | --- | --- |
 | `user` | The signed-in user (`id`, `name`, `email`, `language`, `is_admin`, …); `useGlobalStore().userId` for the id |
-| `license` | The current license, including the user's license permissions |
+| `workspace` | The current workspace (a `License` in the API), including the user's workspace permissions. `license` is the same object under its deprecated name, removed in connect-ts 0.5.0 |
 | `project` | The current project or `null`, including the user's project permissions |
 | `projectReadOnly` | `true` when the project is archived. The API refuses writes, so disable them |
+| `supportSession` | Set while a reseller admin works in this workspace on a support request: who, until when, and `view` (the role or project they see it as). When `view.read_only` is true, disable writes as for `projectReadOnly`. Absent otherwise and on an older OS |
 | `selectedTask` | The task the user selected as working context |
 | `notepadTask` | The task open in the notepad. Different from `selectedTask`; pick the one you mean |
 | `task` | **Deprecated.** Use `selectedTask` or `notepadTask` |
@@ -73,15 +74,16 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 | `initialRouteQuery` | The OS URL query at the moment your app loaded. `useAppQueryParam` reads it for you |
 
 The context is a `Ref`. Wrap what you need in `computed`, and `watch` it to react to changes.
-The template's `useGlobalStore()` (`src/stores/app.store.ts`) derives `licenseId`,
-`projectId`, `projectReadOnly`, `scope` and `permissions` once:
+The template's `useGlobalStore()` (`src/stores/app.store.ts`) derives `workspaceId`,
+`projectId`, `projectReadOnly`, `readOnly` (archived project or read-only support session: gate
+writes on this one), `scope` and `permissions` once:
 
 ```ts
 const { projectId } = useGlobalStore()
 watch(projectId, () => { resetState(); void load() }, { immediate: true })
 ```
 
-The OS does **not** reload your iframe when the user switches project or license. If you
+The OS does **not** reload your iframe when the user switches project or workspace. If you
 don't watch, you will show the previous project's data, or write into it.
 
 ## Toolbar
@@ -201,7 +203,7 @@ const view = useAppStorage<'list' | 'board'>(comms, 'my-app.view', 'list')
 - A sandboxed value loads once, shortly after start: it begins at the default and updates when it arrives.
 - `appState` (above) is for state that belongs in the URL and a shared link; `useAppStorage` is for preferences.
 
-Needs the SDK release after vue-utils 0.2.46. The lower-level `comms.storage.load()` / `.set(key, value)` is
+Needs vue-utils 0.2.49 or later. The lower-level `comms.storage.load()` / `.set(key, value)` is
 there for code outside Vue.
 
 ## Language and theme

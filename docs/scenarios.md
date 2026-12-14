@@ -60,7 +60,7 @@ await createRecord.execute(tableId, {
 // 3. Serious finding → follow-up task for a role, with the photo attached
 if (severity === 'high') {
   const task = await importTask.execute({
-    title: `Follow up: ${title}`, project: projectId.value, license: licenseId.value,
+    title: `Follow up: ${title}`, project: projectId.value, license: workspaceId.value,
     role_ids: [siteManagerRoleId], priority: 'high',
   })
   if (task) {
@@ -184,7 +184,7 @@ onScopeDispose(stop)
   that tab has **published** on the topic. A tab that only ever receives therefore gets messages
   from apps in the same tab, but not from other tabs or other users. If you need cross-user
   delivery, have the receiving app publish once (e.g. a small "ready" message) when it mounts.
-- A topic is scoped to the current project (`scope: 'project'`) or license (`scope: 'license'`).
+- A topic is scoped to the current project (`scope: 'project'`) or workspace (`scope: 'workspace'`).
 
 **Pitfalls**
 - Prefer `app: { id }` over `app: { title }` in `openSplit`, because titles can change and are
