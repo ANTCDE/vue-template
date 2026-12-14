@@ -3,13 +3,13 @@
 > **TL;DR** `comms` (from `injectContext()`) is your app's handle on ANT-OS. Read the
 > context from it, and drive the title bar, toasts, side panel, navigation and URL through it.
 > Never rebuild what the shell already provides.
-> **Use when** you need the current user/license/project/task, want to show a message, open a
+> **Use when** you need the current user/workspace/project/task, want to show a message, open a
 > task, sync your state to the URL, or follow the OS theme and language.
 > Example: `src/examples/shell/ShellExample.vue`.
 
 ## Rules
 
-- Read context from `comms.context`. Never fetch the current user, license or project
+- Read context from `comms.context`. Never fetch the current user, workspace or project
   over the API.
 - Show messages with `comms.notifications`, never with your own snackbar.
 - Use the OS toolbar (`comms.toolbar`) for the title, search box and app menu. Don't render
@@ -40,7 +40,7 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 
 | Member | Type | Use |
 | --- | --- | --- |
-| `context` | `Ref<Context>` | Current user, license, project, task, SBS, labels, dark mode. Kept in sync by the OS |
+| `context` | `Ref<Context>` | Current user, workspace, project, task, SBS, labels, dark mode. Kept in sync by the OS |
 | `connect` | `AntConnect` | The typed API client (proxied through the OS). See [calling-the-api.md](calling-the-api.md) |
 | `signal` | callable | Send and receive signals. See [signals-and-realtime.md](signals-and-realtime.md) |
 | `toolbar` | writable refs | `title`, `subtitle`, `searchEnabled`, `search`, `menu`, `isLoading` |
@@ -60,7 +60,7 @@ watch(projectId, () => { reset(); void load() }, { immediate: true })
 | `workspace` | The current workspace (a `License` in the API), including the user's workspace permissions. `license` is the same object under its deprecated name, removed in connect-ts 0.5.0 |
 | `project` | The current project or `null`, including the user's project permissions |
 | `projectReadOnly` | `true` when the project is archived. The API refuses writes, so disable them |
-| `supportSession` | Set while a reseller admin works in this workspace on a support request: who, until when, and `view` (the role or project they see it as). When `view.read_only` is true, disable writes as for `projectReadOnly`. Absent otherwise and on an older OS |
+| `supportSession` | Set while a reseller admin works in this workspace on a support request: who, until when, and `view` (the role or project they see it as). When `view.read_only` is true, disable writes as for `projectReadOnly`. Absent otherwise and on an older OS. Live support is behind the `support_requests` flag and **not on in production yet**, so today this is always absent there; respecting it now means nothing changes for your app when it goes on |
 | `selectedTask` | The task the user selected as working context |
 | `notepadTask` | The task open in the notepad. Different from `selectedTask`; pick the one you mean |
 | `task` | **Deprecated.** Use `selectedTask` or `notepadTask` |
@@ -283,7 +283,7 @@ A tour that leaves your screen brings the user back to your app when it ends. Th
 
 ## Don't
 
-- Don't fetch the current user, license or project. Read `comms.context`.
+- Don't fetch the current user, workspace or project. Read `comms.context`.
 - Don't build your own header bar, snackbar or task detail screen.
 - Don't use `context.task` (deprecated) or the raw colour mode (it can be `'auto'`).
 - Don't size your layout from the device class. Use your own width; the device class is for shell decisions.

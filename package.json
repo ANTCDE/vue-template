@@ -1,7 +1,7 @@
 {
   "name": "ant-app-vue-template",
   "type": "module",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": false,
   "engines": {
     "node": ">=26.13.0"

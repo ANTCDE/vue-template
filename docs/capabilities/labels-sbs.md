@@ -1,6 +1,6 @@
 # Labels and SBS
 
-> **TL;DR** **Labels** are a shared tree of tags, defined at license (or project) level and attached to projects,
+> **TL;DR** **Labels** are a shared tree of tags, defined at workspace (or project) level and attached to projects,
 > tasks, files, records, tables and more. The OS has a global label filter, which your app reads from
 > `context.selectedLabels`. **SBS** is the project's location/breakdown code tree; the current code arrives as
 > `context.sbs.code`.
@@ -25,7 +25,7 @@
 - Respect the OS filter: map it to `label_ids` / `label_operator` (and `label_include_children`) on list calls.
 - Apply it only when `resources` includes the type you list (`'dms_files'` for files, `'projects'` for projects,
   and so on).
-- Fetch the catalogue once per license and cache it. It changes rarely.
+- Fetch the catalogue once per workspace and cache it. It changes rarely.
 - For tables, records and other targets, use `labels.filterTargets` to get the matching ids. Then pass them as
   `records: ids` in a table query.
 

@@ -12,6 +12,21 @@
 - A flag that is missing counts as **off**, so code written against a flag is safe on environments that
   don't know it yet.
 
+## Flags an app may meet
+
+Status in production at ANT 26.8.0 (14 December 2026). Test environments usually run ahead, and
+this table goes stale: what `context.features` says at runtime is what counts.
+
+| Flag | Production | What it means for your app |
+| --- | --- | --- |
+| `row_security` | on | Tables can be row-secured; check `_can_update` / `_can_delete` per row ([permissions.md](permissions.md)) |
+| `dms_versioning` | on | `connect.dmsVersions` and version uploads work ([files-dms.md](files-dms.md)) |
+| `license_organizations` | on | Workspaces belong to an organisation. Nothing changes for an app: it still works in one workspace |
+| `support_requests` | off | `context.supportSession` stays absent ([../shell-integration.md](../shell-integration.md)) |
+| `app_isolation` | off | Uncertified hosted apps are not sandboxed yet; build for it anyway ([../sandbox.md](../sandbox.md)) |
+| `install_presets` | off | Presets apply only through starter kits ([../app-manifest.md](../app-manifest.md#presets)) |
+| `publisher_bundles` | off | Publishers cannot sell bundles yet |
+
 ## Rules
 
 - Read flags with `useFeature`; never compare `context.features` values by hand.

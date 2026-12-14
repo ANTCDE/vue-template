@@ -5,7 +5,7 @@ Start with [concepts.md](concepts.md) if ANT is new to you. AI assistants start 
 
 **Foundations**
 
-- [concepts.md](concepts.md): the shell, iframe apps, license → project → task, the app lifecycle
+- [concepts.md](concepts.md): the shell, iframe apps, workspace → project → task, the app lifecycle
 - [app-anatomy.md](app-anatomy.md): the template file by file, the feature-folder layout of a real app; running inside ANT-OS
 - [shell-integration.md](shell-integration.md): context, toolbar, notifications, notepad, URL, theme, i18n, phones
 - [calling-the-api.md](calling-the-api.md): `connect`, `useApi`, errors, pagination, service map

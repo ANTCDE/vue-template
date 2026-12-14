@@ -8,7 +8,7 @@
 
 ## Concepts
 
-- **Owner.** Every trigger belongs to a license or a project. The SDK calls the owner the
+- **Owner.** Every trigger belongs to a workspace or a project. The SDK calls the owner the
   *triggerable*: `TriggerableType` is `'licenses' | 'projects'`, plus the owner's id. Almost every
   trigger call takes `(triggerableType, triggerableId, …)`.
 - **Action (`event`).** Despite its name, `trigger.event` is the **action the trigger performs**,
@@ -49,8 +49,8 @@
 - **Permissions.**
   - `triggers.read` lets a user list and run triggers.
   - `triggers.configure` lets a user create and edit them.
-  - Both exist at license and project level. Check the one at the scope where the trigger lives: a
-    license trigger needs license `triggers.read`, even when the user is in a project. The API
+  - Both exist at workspace and project level. Check the one at the scope where the trigger lives: a
+    workspace trigger needs workspace `triggers.read`, even when the user is in a project. The API
     enforces it either way. See [permissions.md](permissions.md).
 
 ## Rules
@@ -67,7 +67,7 @@
   to `null`, and that looks the same as a successful empty result.
 - Send only the **question** in the body (a city, a date range, an id). Credentials, hosts and auth
   are trigger and Vault configuration, and the caller cannot change them.
-- Find triggers in the current scope. A selected project wins over the license (see `scope` in
+- Find triggers in the current scope. A selected project wins over the workspace (see `scope` in
   `src/stores/app.store.ts`).
 - Show a failure to the user. Only the message crosses the iframe boundary, so a refused dispatch
   has no `error.response`, no status and no body. If you need structured reasons, have the trigger
@@ -116,8 +116,8 @@ const trigger = inProject ?? (await listApi.execute('licenses', licenseId, param
 // dispatch with the scope it was found in
 ```
 
-- A **project's** trigger list contains only that project's triggers, never the license's. If the
-  trigger may live at either level, look in the project first, then the license, and dispatch in the
+- A **project's** trigger list contains only that project's triggers, never the workspace's. If the
+  trigger may live at either level, look in the project first, then the workspace, and dispatch in the
   scope where you found it.
 - "Not found" (empty list) and "couldn't check" (the lookup failed, e.g. no `triggers.read`) are
   different states. Show them differently.
@@ -142,7 +142,7 @@ but that is only available to code that calls the API directly, not through the 
 
 ### Plan limits
 
-A license's plan can cap trigger runs and script calls per month.
+A workspace's plan can cap trigger runs and script calls per month.
 
 - **A dispatch over the limit is refused** with HTTP 429 until the counter resets (the response's
   `Retry-After` and `resets_at` say when). In an app frame you get the message only; show it inline as

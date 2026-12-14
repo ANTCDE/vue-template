@@ -80,7 +80,7 @@ const { connect, context, signal, notifications, toolbar, notepad } = comms
    UI, and register it in `src/examples/index.ts` (that list is what `App.vue` renders as tabs).
    **In a real app:** replace the tab list in `App.vue` with your own layout or router, and put
    features in `src/components/<Feature>/` (see [Growing past the examples](#growing-past-the-examples)).
-2. Read context from `useGlobalStore()` / `comms.context`. Don't fetch the user, license
+2. Read context from `useGlobalStore()` / `comms.context`. Don't fetch the user, workspace
    or project.
 3. Call the API with `useApi(connect.<service>.<method>, initial)`. See
    [calling-the-api.md](calling-the-api.md).
@@ -193,7 +193,7 @@ querying them fails. To get them while developing:
   `app-config.json`; see `createTableForDevelopment` in `src/examples/tables/useNotes.ts`. You need
   `tables.configure` or project admin rights. You can also create the table by hand in the OS's
   tables app, with the same name and columns.
-- **Or activate a real version once.** Upload a build to the App Store, install it on your license
+- **Or activate a real version once.** Upload a build to the App Store, install it on your workspace
   and activate it in your development project. That creates every declared table. You can keep
   using `/developer/<port>` for the code afterwards.
 

@@ -6,8 +6,8 @@
 
 ## Concepts
 
-- A **table** lives in a **project** (the default) or at **license** level. It has typed **columns** and **records** (rows).
-- Tables your app declares in `app-config.json` are created when the app is activated in a project or license.
+- A **table** lives in a **project** (the default) or at **workspace** level. It has typed **columns** and **records** (rows).
+- Tables your app declares in `app-config.json` are created when the app is activated in a project or workspace.
   Activation creates missing tables and columns and updates existing ones. **It never drops a column**, so
   renaming a column in the manifest adds a new column; the old one keeps its data.
 - Table names are shared. When two apps declare the same table, they read and write the same data.

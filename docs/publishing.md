@@ -1,7 +1,7 @@
 # Developing, building and publishing
 
 > **TL;DR** Develop with `pnpm dev`, viewed inside ANT-OS at `/developer/<port>`. `pnpm build` produces
-> `dist/app.zip` for the App Store. A published app is installed on a license, then activated per
+> `dist/app.zip` for the App Store. A published app is installed on a workspace, then activated per
 > project, and activation creates the tables your `app-config.json` declares.
 > **Use when** running the app locally, cutting a release, or deciding how to host the app.
 
@@ -19,8 +19,8 @@
   them for you.
 - **Treat columns as permanent.** Activation adds and updates columns but never drops them, so removing or
   renaming a column in the manifest does not remove the old column or its data.
-- **To publish, you need an ANT license of your own.** External parties get their own ANT license, and
-  that license lets them publish apps.
+- **To publish, you need an ANT workspace of your own.** External parties get their own ANT workspace, and
+  that workspace lets them publish apps.
 
 ## Canonical pattern: a release
 
@@ -31,7 +31,7 @@
    from your CHANGELOG entry; you can still edit them.
 5. Check the version's **App configuration** in the Store: anything listed under "Ignored keys" is a
    typo or a key the platform doesn't read (see [app-manifest.md](app-manifest.md)).
-6. Publish it on a channel. Only then can licenses install it.
+6. Publish it on a channel. Only then can workspaces install it.
 
 ## Writing the CHANGELOG
 
@@ -75,7 +75,7 @@ pnpm dev            # serves the app on http://localhost:5174
 
 Open ANT-OS and go to **`/developer`** (port 5174) or **`/developer/<port>`** for another port. The
 developer route loads `http://localhost:<port>` inside the OS as a regular app frame. You then get the
-real handshake, context, toolbar, signals and API proxy, using your own login and the license/project you
+real handshake, context, toolbar, signals and API proxy, using your own login and the workspace/project you
 select in the OS.
 
 Opening `http://localhost:5174` directly gives you a page with no OS around it. The app then waits for a
@@ -108,14 +108,14 @@ The SDK's `connect.apps` service describes the model:
 |---|---|
 | **App** | Created once by the publisher. It carries title, description, media and category. |
 | **Version** | One per uploaded `app.zip`. The store reads the version's `app-config.json`, `README.md` and `CHANGELOG.md`. |
-| **Release channel** | Every app has a default channel, and you can add more (for example a beta channel limited to specific licenses). Each channel points at an active version. |
-| **Install** | A license installs the app (`installApp(licenseId, versionId, channelId?)`). This makes it available inside that license. |
-| **Activate** | The app is activated in a project (`activateApp(projectId, versionId, channelId?)`). This is when project tables from `app-config.json` are created or updated. Tables with `"context": "license"` are created at license level instead. |
-| **Update** | Licenses and projects follow their channel; auto-update can be switched on per license or project. |
+| **Release channel** | Every app has a default channel, and you can add more (for example a beta channel limited to specific workspaces). Each channel points at an active version. |
+| **Install** | A workspace installs the app (`installApp(licenseId, versionId, channelId?)`). This makes it available inside that workspace. |
+| **Activate** | The app is activated in a project (`activateApp(projectId, versionId, channelId?)`). This is when project tables from `app-config.json` are created or updated. Tables with `"context": "license"` are created at workspace level instead. |
+| **Update** | Workspaces and projects follow their channel; auto-update can be switched on per workspace or project. |
 | **Deprecate** | A publisher can deprecate an app with a message, and later undeprecate it. |
 
 **Only the current release installs.** Install and activate take a channel's current release: an
-unpublished, superseded or pulled build is refused. A license or project already on an older version
+unpublished, superseded or pulled build is refused. A workspace or project already on an older version
 keeps it until it updates.
 
 **Shared tables.** If two apps declare the same table name in the same scope, they share it: both
@@ -135,7 +135,7 @@ under **General → Supported devices** in the app's store management. At least 
 
 - New and existing apps start as tablet and desktop. Phone is opt-in.
 - Switch a device on once the versions on your channels work there. It is a setting on the app, not
-  on a version, so a license still on an older version gets the same label.
+  on a version, so a workspace still on an older version gets the same label.
 - On a device the app doesn't support, the dashboard marks it ("Not built for phones") and shows a
   warning before it opens. Users can still open it.
 
@@ -154,7 +154,7 @@ yourself. Third parties may do this. Two consequences:
    ```
 
 2. **You may authenticate with your own token.** By default `useCommsClient()` sends every `connect.*`
-   call through the OS, which adds the user's session and the current license/project/task. An
+   call through the OS, which adds the user's session and the current workspace/project/task. An
    externally hosted app can use its own API client instead:
 
    ```ts
@@ -167,7 +167,7 @@ yourself. Third parties may do this. Two consequences:
 
    In this mode the calls go straight from your app to the API with your token. The OS does **not** add
    anything:
-   - pass license, project and task ids explicitly in every call;
+   - pass workspace, project and task ids explicitly in every call;
    - handle 401/403 and token refresh yourself;
    - expect no automatic error toast for failed calls.
 
@@ -189,7 +189,7 @@ exactly what the signed-in user is allowed to do. See [calling-the-api.md](calli
   than your last upload.
 - Don't rename or retype a column in the manifest and expect the old one to disappear.
 - Don't create your app's tables from code at runtime. Declare them, and let activation create them.
-- Don't hard-code license or project ids. They come from the context (proxy mode) or from your own
+- Don't hard-code workspace or project ids. They come from the context (proxy mode) or from your own
   configuration (own-token mode).
 
 ## See also
@@ -197,5 +197,5 @@ exactly what the signed-in user is allowed to do. See [calling-the-api.md](calli
 - [app-manifest.md](app-manifest.md): every `app-config.json` field
 - [capabilities/tables.md](capabilities/tables.md): using the tables you declared
 - [app-anatomy.md](app-anatomy.md): scripts and project layout
-- [concepts.md](concepts.md): licenses, projects and how apps fit in
+- [concepts.md](concepts.md): workspaces, projects and how apps fit in
 - [pitfalls.md](pitfalls.md)

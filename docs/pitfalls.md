@@ -60,7 +60,7 @@
 18. **Handlers fire twice, then three times…** `receive()` / `.with()` were never
     unsubscribed. → Keep the returned function and call it in `onScopeDispose`.
 19. **Live updates stop after a project switch.** A `.with()` subscription is bound to the
-    project/license at subscribe time. → Re-subscribe inside a `watch` on the context.
+    project/workspace at subscribe time. → Re-subscribe inside a `watch` on the context.
 20. **Slow startup, many auth requests.** One `.with('task', id)` per row. → One subscription
     per collection (`userProjectTask`, `projectTask`) and filter in the handler.
 21. **Task updates never arrive.** `.with('licenseProjectTask')` is deprecated and never fires.
