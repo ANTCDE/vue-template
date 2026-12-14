@@ -6,7 +6,8 @@ copy from or delete.
 
 ## Quick start
 
-Requires Node 22.12+ (or 20.19+) and pnpm 11+.
+Requires Node 26.13+ (`.nvmrc`; `@antcde/component-library` 0.2 needs it) and pnpm 11+. The
+`@antcde/*` packages come from the public npm registry; no registry config or token is needed.
 
 ```bash
 pnpm install
